@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from .catalog import CATEGORY_LABELS, Component
 
-REQUIRED_CATEGORIES = tuple(CATEGORY_LABELS)
+REQUIRED_CATEGORIES = ("cpu", "motherboard", "memory", "gpu", "psu")
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,10 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
     memory = selected.get("memory")
     gpu = selected.get("gpu")
     psu = selected.get("psu")
+    cooler = selected.get("cooler")
+    storage = selected.get("storage")
+    hdd = selected.get("hdd")
+    case = selected.get("case")
 
     if cpu and motherboard and cpu.socket != motherboard.socket:
         issues.append(
@@ -40,6 +44,45 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
             f"Тип памяти не совпадает: плата поддерживает {motherboard.memory_type}, "
             f"а выбран модуль {memory.memory_type}."
         )
+
+    if cooler and cpu and cpu.socket not in cooler.supported_sockets:
+        issues.append(
+            f"Кулер не поддерживает сокет процессора: выбран {cooler.name}, "
+            f"а процессор использует {cpu.socket}."
+        )
+
+    if cooler and cpu and cooler.tdp and cpu.tdp and cooler.tdp < cpu.tdp:
+        issues.append(
+            f"Недостаточная эффективность охлаждения: кулер рассчитан примерно на {cooler.tdp} Вт, "
+            f"а процессор имеет TDP {cpu.tdp} Вт."
+        )
+
+    if case and motherboard and motherboard.form_factor not in case.supported_form_factors:
+        issues.append(
+            f"Корпус не поддерживает форм-фактор платы: {case.name} рассчитан на "
+            f"{', '.join(case.supported_form_factors)}."
+        )
+
+    if case and gpu and case.max_gpu_length_mm and gpu.length_mm and gpu.length_mm > case.max_gpu_length_mm:
+        issues.append(
+            f"Видеокарта не помещается в корпус: длина {gpu.length_mm} мм, "
+            f"допустимо не более {case.max_gpu_length_mm} мм."
+        )
+
+    if case and cooler and cooler.height_mm and case.max_cooler_height_mm and cooler.height_mm > case.max_cooler_height_mm:
+        issues.append(
+            f"Кулер не помещается в корпус: высота {cooler.height_mm} мм, "
+            f"допустимо не более {case.max_cooler_height_mm} мм."
+        )
+
+    if case and storage:
+        if storage.storage_kind == "M.2" and case.m2_slots == 0:
+            issues.append(f"В корпусе {case.name} не предусмотрены места для M.2-накопителей.")
+        if storage.storage_kind == "2.5 SATA" and (case.drive_bays_25 or 0) < 1:
+            issues.append(f"В корпусе {case.name} нет свободного отсека для 2.5-дюймового SSD.")
+
+    if case and hdd and (case.drive_bays_35 or 0) < 1:
+        issues.append(f"В корпусе {case.name} нет свободного 3.5-дюймового отсека для HDD.")
 
     estimated_power = sum(item.tdp or 0 for item in (cpu, gpu) if item) + 150
     recommended_power = round(estimated_power * 1.2)

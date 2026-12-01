@@ -13,7 +13,7 @@ app = FastAPI(title="PC Compatibility Engine", version="0.1.0")
 
 
 class SelectionRequest(BaseModel):
-    component_ids: list[str] = Field(default_factory=list, max_length=5)
+    component_ids: list[str] = Field(default_factory=list, max_length=9)
 
 
 class CheckResponse(BaseModel):
