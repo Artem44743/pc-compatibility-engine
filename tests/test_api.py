@@ -1,0 +1,84 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def ids_for(*component_ids: str) -> list[str]:
+    return list(component_ids)
+
+
+def test_catalog_contains_mvp_categories() -> None:
+    response = client.get("/api/catalog")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] == 10
+    assert [category["id"] for category in payload["categories"]] == [
+        "cpu",
+        "motherboard",
+        "memory",
+        "gpu",
+        "psu",
+    ]
+
+
+def test_compatible_configuration() -> None:
+    response = client.post(
+        "/api/check",
+        json={
+            "component_ids": ids_for(
+                "cpu-i5-14600k",
+                "mb-b760-plus",
+                "ram-ddr5-32",
+                "gpu-4070-super",
+                "psu-rm750e",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["compatible"] is True
+    assert payload["status"] == "compatible"
+    assert payload["issues"] == []
+
+
+def test_incompatible_socket_and_memory_are_explained() -> None:
+    response = client.post(
+        "/api/check",
+        json={
+            "component_ids": ids_for(
+                "cpu-i5-14600k",
+                "mb-b650-tomahawk",
+                "ram-ddr4-32",
+                "gpu-4070-super",
+                "psu-rm750e",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["compatible"] is False
+    assert payload["status"] == "incompatible"
+    assert len(payload["issues"]) == 2
+    assert "Сокет" in payload["issues"][0]
+    assert "Тип памяти" in payload["issues"][1]
+
+
+def test_incomplete_configuration_lists_missing_categories() -> None:
+    response = client.post("/api/check", json={"component_ids": ["cpu-r7-7800x3d"]})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "incomplete"
+    assert "Материнская плата" in payload["issues"][0]
+
+
+def test_unknown_component_is_rejected() -> None:
+    response = client.post("/api/check", json={"component_ids": ["cpu-does-not-exist"]})
+
+    assert response.status_code == 400
+    assert "Unknown component" in response.json()["detail"]
