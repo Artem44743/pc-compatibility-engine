@@ -98,3 +98,14 @@ def test_catalog_marks_budget_components() -> None:
     assert len(budget_components) == 17
     assert any(component["id"] == "cpu-r5-4500" for component in budget_components)
 
+
+def test_component_display_names_are_clean() -> None:
+    response = client.get("/api/catalog")
+    names = [
+        component["name"]
+        for category in response.json()["categories"]
+        for component in category["components"]
+    ]
+
+    assert all("be quiet!" not in name for name in names)
+
