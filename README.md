@@ -14,7 +14,7 @@
 
 - **Frontend:** React, TypeScript, Vite.
 - **UI:** CSS Modules или другой локальный и типобезопасный слой стилей без привязки к глобальным стилям.
-- **Backend:** Node.js, TypeScript, REST API.
+- **Backend:** FastAPI, TypeScript, REST API.
 - **Данные:** PostgreSQL; миграции и схема должны храниться в репозитории.
 - **Тестирование:** Vitest для модульных тестов и Playwright для критических пользовательских сценариев.
 - **Качество кода:** ESLint, Prettier, строгий режим TypeScript.
