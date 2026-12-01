@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 Category = Literal["cpu", "motherboard", "memory", "gpu", "psu"]
+Tier = Literal["budget", "standard", "premium"]
 
 
 class Component(BaseModel):
@@ -12,6 +13,7 @@ class Component(BaseModel):
     name: str
     category: Category
     price: int
+    tier: Tier = "standard"
     socket: str | None = None
     memory_type: str | None = None
     wattage: int | None = None
@@ -69,6 +71,42 @@ COMPONENTS = [
         tdp=105,
     ),
     Component(
+        id="cpu-i3-12100f",
+        name="Intel Core i3-12100F",
+        category="cpu",
+        price=8999,
+        tier="budget",
+        socket="LGA1700",
+        tdp=89,
+    ),
+    Component(
+        id="cpu-i3-10100f",
+        name="Intel Core i3-10100F",
+        category="cpu",
+        price=5999,
+        tier="budget",
+        socket="LGA1200",
+        tdp=65,
+    ),
+    Component(
+        id="cpu-r5-5500",
+        name="AMD Ryzen 5 5500",
+        category="cpu",
+        price=9999,
+        tier="budget",
+        socket="AM4",
+        tdp=65,
+    ),
+    Component(
+        id="cpu-r5-4500",
+        name="AMD Ryzen 5 4500",
+        category="cpu",
+        price=7999,
+        tier="budget",
+        socket="AM4",
+        tdp=65,
+    ),
+    Component(
         id="mb-b760-plus",
         name="ASUS TUF Gaming B760-PLUS WIFI",
         category="motherboard",
@@ -103,6 +141,36 @@ COMPONENTS = [
         socket="AM4",
         memory_type="DDR4",
         form_factor="ATX",
+    ),
+    Component(
+        id="mb-h610m-d4",
+        name="ASRock H610M-HDV/M.2 DDR4",
+        category="motherboard",
+        price=7499,
+        tier="budget",
+        socket="LGA1700",
+        memory_type="DDR4",
+        form_factor="Micro-ATX",
+    ),
+    Component(
+        id="mb-h510m",
+        name="Gigabyte H510M H",
+        category="motherboard",
+        price=6499,
+        tier="budget",
+        socket="LGA1200",
+        memory_type="DDR4",
+        form_factor="Micro-ATX",
+    ),
+    Component(
+        id="mb-a520m",
+        name="MSI A520M-A PRO",
+        category="motherboard",
+        price=6999,
+        tier="budget",
+        socket="AM4",
+        memory_type="DDR4",
+        form_factor="Micro-ATX",
     ),
     Component(
         id="mb-b650-tomahawk",
@@ -142,6 +210,30 @@ COMPONENTS = [
         memory_type="DDR5",
     ),
     Component(
+        id="ram-ddr4-16-budget",
+        name="Patriot Signature 16 GB DDR4",
+        category="memory",
+        price=2999,
+        tier="budget",
+        memory_type="DDR4",
+    ),
+    Component(
+        id="ram-ddr4-16-goodram",
+        name="Goodram 16 GB DDR4",
+        category="memory",
+        price=2799,
+        tier="budget",
+        memory_type="DDR4",
+    ),
+    Component(
+        id="ram-ddr5-16-budget",
+        name="TeamGroup Elite 16 GB DDR5",
+        category="memory",
+        price=5999,
+        tier="budget",
+        memory_type="DDR5",
+    ),
+    Component(
         id="gpu-4070-super",
         name="NVIDIA GeForce RTX 4070 SUPER",
         category="gpu",
@@ -177,6 +269,38 @@ COMPONENTS = [
         tdp=165,
     ),
     Component(
+        id="gpu-gtx-1650",
+        name="NVIDIA GeForce GTX 1650",
+        category="gpu",
+        price=15999,
+        tier="budget",
+        tdp=75,
+    ),
+    Component(
+        id="gpu-rx-6400",
+        name="AMD Radeon RX 6400",
+        category="gpu",
+        price=13999,
+        tier="budget",
+        tdp=53,
+    ),
+    Component(
+        id="gpu-arc-a380",
+        name="Intel Arc A380",
+        category="gpu",
+        price=12999,
+        tier="budget",
+        tdp=75,
+    ),
+    Component(
+        id="gpu-gtx-1660-super",
+        name="NVIDIA GeForce GTX 1660 SUPER",
+        category="gpu",
+        price=19999,
+        tier="budget",
+        tdp=125,
+    ),
+    Component(
         id="psu-rm750e",
         name="Corsair RM750e",
         category="psu",
@@ -203,6 +327,30 @@ COMPONENTS = [
         category="psu",
         price=14999,
         wattage=850,
+    ),
+    Component(
+        id="psu-pf450",
+        name="DeepCool PF450 450W",
+        category="psu",
+        price=3999,
+        tier="budget",
+        wattage=450,
+    ),
+    Component(
+        id="psu-proton-500",
+        name="Chieftec Proton 500W",
+        category="psu",
+        price=4999,
+        tier="budget",
+        wattage=500,
+    ),
+    Component(
+        id="psu-atlas-650",
+        name="Cougar Atlas 650W",
+        category="psu",
+        price=6999,
+        tier="budget",
+        wattage=650,
     ),
 ]
 
