@@ -26,26 +26,6 @@ class CheckResponse(BaseModel):
     estimated_power: int
 
 
-class CompareRequest(BaseModel):
-    first: SelectionRequest
-    second: SelectionRequest
-
-
-class ComparisonRow(BaseModel):
-    category: str
-    category_name: str
-    first_name: str
-    second_name: str
-    price_delta: int
-    power_delta: int
-
-
-class CompareResponse(BaseModel):
-    first: CheckResponse
-    second: CheckResponse
-    rows: list[ComparisonRow]
-
-
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(BASE_DIR / "templates" / "index.html")
@@ -90,27 +70,3 @@ def check_selection(request: SelectionRequest) -> CheckResult:
         selected[component.category] = component
     return check_compatibility(selected)
 
-
-@app.post("/api/compare", response_model=CompareResponse)
-def compare_builds(request: CompareRequest) -> CompareResponse:
-    first_result = CheckResponse(**check_selection(request.first).__dict__)
-    second_result = CheckResponse(**check_selection(request.second).__dict__)
-    first_components = {get_component(item) for item in request.first.component_ids}
-    second_components = {get_component(item) for item in request.second.component_ids}
-    first_by_category = {item.category: item for item in first_components if item}
-    second_by_category = {item.category: item for item in second_components if item}
-    rows = []
-    for category, category_name in CATEGORY_LABELS.items():
-        first = first_by_category.get(category)
-        second = second_by_category.get(category)
-        rows.append(
-            ComparisonRow(
-                category=category,
-                category_name=category_name,
-                first_name=first.name if first else "Не выбран",
-                second_name=second.name if second else "Не выбран",
-                price_delta=(second.price if second else 0) - (first.price if first else 0),
-                power_delta=(second.tdp or 0 if second else 0) - (first.tdp or 0 if first else 0),
-            )
-        )
-    return CompareResponse(first=first_result, second=second_result, rows=rows)
