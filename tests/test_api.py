@@ -14,7 +14,7 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 10
+    assert payload["count"] == 24
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -82,3 +82,37 @@ def test_unknown_component_is_rejected() -> None:
 
     assert response.status_code == 400
     assert "Unknown component" in response.json()["detail"]
+
+
+def test_compare_returns_both_results_and_component_deltas() -> None:
+    response = client.post(
+        "/api/compare",
+        json={
+            "first": {
+                "component_ids": ids_for(
+                    "cpu-i5-12400f",
+                    "mb-b660m-d4",
+                    "ram-ddr4-32",
+                    "gpu-4060",
+                    "psu-core-gm-550",
+                )
+            },
+            "second": {
+                "component_ids": ids_for(
+                    "cpu-r7-7800x3d",
+                    "mb-b650-tomahawk",
+                    "ram-ddr5-32",
+                    "gpu-4070-super",
+                    "psu-rm750e",
+                )
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["first"]["compatible"] is True
+    assert payload["second"]["compatible"] is True
+    assert len(payload["rows"]) == 5
+    assert payload["rows"][0]["category"] == "cpu"
+    assert payload["rows"][0]["price_delta"] > 0

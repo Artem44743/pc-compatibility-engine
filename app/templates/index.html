@@ -39,8 +39,13 @@
               <p class="section-kicker">01 / КОМПЛЕКТУЮЩИЕ</p>
               <h2 id="selector-title">Подбор компонентов</h2>
             </div>
-            <button class="text-button" id="reset-button" type="button">Сбросить</button>
+            <div class="panel-actions">
+              <button class="secondary-button" id="save-build-button" type="button">Сохранить сборку A</button>
+              <button class="primary-button" id="compare-button" type="button" disabled>Сравнить сборки</button>
+              <button class="text-button" id="reset-button" type="button">Сбросить</button>
+            </div>
           </div>
+          <p class="build-status" id="build-status" aria-live="polite">Соберите первый вариант, затем сохраните его и измените компоненты для варианта B.</p>
           <div id="catalog" class="catalog-list" aria-live="polite">
             <p class="loading">Загружаем каталог…</p>
           </div>
@@ -73,6 +78,35 @@
           </div>
         </aside>
       </div>
+
+      <section class="panel comparison-panel" id="comparison-panel" aria-labelledby="comparison-title" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">03 / СРАВНЕНИЕ</p>
+            <h2 id="comparison-title">Сборка A против сборки B</h2>
+          </div>
+          <span class="result-badge" id="comparison-badge">Готово</span>
+        </div>
+        <div class="comparison-summary">
+          <div class="build-card" id="build-a-card">
+            <div class="build-card-heading"><span>Сборка A</span><strong id="build-a-status">—</strong></div>
+            <p id="build-a-summary">—</p>
+            <div class="build-card-metrics"><span id="build-a-price">0 ₽</span><span id="build-a-power">0 Вт</span></div>
+          </div>
+          <div class="comparison-arrow" aria-hidden="true">vs</div>
+          <div class="build-card" id="build-b-card">
+            <div class="build-card-heading"><span>Сборка B</span><strong id="build-b-status">—</strong></div>
+            <p id="build-b-summary">—</p>
+            <div class="build-card-metrics"><span id="build-b-price">0 ₽</span><span id="build-b-power">0 Вт</span></div>
+          </div>
+        </div>
+        <div class="comparison-table-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>Категория</th><th>Сборка A</th><th>Сборка B</th><th>Изменение цены</th></tr></thead>
+            <tbody id="comparison-rows"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
     <script src="/static/app.js" defer></script>
   </body>
