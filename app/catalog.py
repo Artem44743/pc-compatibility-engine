@@ -309,7 +309,7 @@ COMPONENTS = [
     ),
     Component(
         id="psu-system-power-650",
-        name="be quiet! System Power 10 650W",
+        name="System Power 10 650W",
         category="psu",
         price=8999,
         wattage=650,

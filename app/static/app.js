@@ -23,7 +23,7 @@ function renderCatalog() {
       const options = category.components
         .map(
           (component) =>
-            `<option value="${escapeHtml(component.id)}" ${component.id === selectedId ? "selected" : ""}>${escapeHtml(component.name)}${component.tier === "budget" ? " · Бюджет" : ""} — ${formatPrice(component.price)}</option>`,
+            `<option value="${escapeHtml(component.id)}" ${component.id === selectedId ? "selected" : ""}>${escapeHtml(component.name)} — ${formatPrice(component.price)}</option>`,
         )
         .join("");
       return `
