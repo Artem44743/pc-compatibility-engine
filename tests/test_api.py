@@ -14,13 +14,17 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 41
+    assert payload["count"] == 63
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
         "memory",
         "gpu",
         "psu",
+        "cooler",
+        "storage",
+        "hdd",
+        "case",
     ]
 
 
@@ -95,7 +99,7 @@ def test_catalog_marks_budget_components() -> None:
     ]
 
     assert response.status_code == 200
-    assert len(budget_components) == 17
+    assert len(budget_components) == 25
     assert any(component["id"] == "cpu-r5-4500" for component in budget_components)
 
 
@@ -108,4 +112,50 @@ def test_component_display_names_are_clean() -> None:
     ]
 
     assert all("be quiet!" not in name for name in names)
+
+
+def test_extended_compatible_configuration() -> None:
+    response = client.post(
+        "/api/check",
+        json={
+            "component_ids": ids_for(
+                "cpu-r5-7600",
+                "mb-b650-tomahawk",
+                "ram-ddr5-32",
+                "gpu-4060",
+                "psu-system-power-650",
+                "cooler-ak400",
+                "storage-nv2-1tb",
+                "hdd-wd-blue-1tb",
+                "case-zalman-i3",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["compatible"] is True
+    assert payload["issues"] == []
+
+
+def test_case_rejects_gpu_that_is_too_long() -> None:
+    response = client.post(
+        "/api/check",
+        json={
+            "component_ids": ids_for(
+                "cpu-r5-7600",
+                "mb-b650-tomahawk",
+                "ram-ddr5-32",
+                "gpu-rx-7800-xt",
+                "psu-focus-gx-850",
+                "cooler-ak400",
+                "case-aerocool-cylon",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["compatible"] is False
+    assert any("Видеокарта не помещается" in issue for issue in payload["issues"])
 
