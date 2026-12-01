@@ -1,8 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-Category = Literal["cpu", "motherboard", "memory", "gpu", "psu"]
+Category = Literal["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"]
 Tier = Literal["budget", "standard", "premium"]
 
 
@@ -19,6 +19,16 @@ class Component(BaseModel):
     wattage: int | None = None
     tdp: int | None = None
     form_factor: str | None = None
+    supported_sockets: list[str] = Field(default_factory=list)
+    length_mm: int | None = None
+    height_mm: int | None = None
+    max_gpu_length_mm: int | None = None
+    max_cooler_height_mm: int | None = None
+    supported_form_factors: list[str] = Field(default_factory=list)
+    storage_kind: str | None = None
+    m2_slots: int | None = None
+    drive_bays_35: int | None = None
+    drive_bays_25: int | None = None
 
 
 COMPONENTS = [
@@ -239,6 +249,7 @@ COMPONENTS = [
         category="gpu",
         price=69999,
         tdp=220,
+        length_mm=300,
     ),
     Component(
         id="gpu-rx-7800-xt",
@@ -246,6 +257,7 @@ COMPONENTS = [
         category="gpu",
         price=57999,
         tdp=263,
+        length_mm=332,
     ),
     Component(
         id="gpu-4060",
@@ -253,6 +265,7 @@ COMPONENTS = [
         category="gpu",
         price=34999,
         tdp=115,
+        length_mm=242,
     ),
     Component(
         id="gpu-4070-ti-super",
@@ -260,6 +273,7 @@ COMPONENTS = [
         category="gpu",
         price=89999,
         tdp=285,
+        length_mm=305,
     ),
     Component(
         id="gpu-rx-7600",
@@ -267,6 +281,7 @@ COMPONENTS = [
         category="gpu",
         price=29999,
         tdp=165,
+        length_mm=204,
     ),
     Component(
         id="gpu-gtx-1650",
@@ -275,6 +290,7 @@ COMPONENTS = [
         price=15999,
         tier="budget",
         tdp=75,
+        length_mm=170,
     ),
     Component(
         id="gpu-rx-6400",
@@ -283,6 +299,7 @@ COMPONENTS = [
         price=13999,
         tier="budget",
         tdp=53,
+        length_mm=165,
     ),
     Component(
         id="gpu-arc-a380",
@@ -291,6 +308,7 @@ COMPONENTS = [
         price=12999,
         tier="budget",
         tdp=75,
+        length_mm=222,
     ),
     Component(
         id="gpu-gtx-1660-super",
@@ -299,6 +317,7 @@ COMPONENTS = [
         price=19999,
         tier="budget",
         tdp=125,
+        length_mm=229,
     ),
     Component(
         id="psu-rm750e",
@@ -352,6 +371,205 @@ COMPONENTS = [
         tier="budget",
         wattage=650,
     ),
+    Component(
+        id="cooler-ak400",
+        name="DeepCool AK400",
+        category="cooler",
+        price=2999,
+        supported_sockets=["LGA1700", "LGA1200", "AM4", "AM5"],
+        height_mm=155,
+        tdp=220,
+    ),
+    Component(
+        id="cooler-ag400-budget",
+        name="DeepCool AG400",
+        category="cooler",
+        price=2199,
+        tier="budget",
+        supported_sockets=["LGA1700", "LGA1200", "AM4", "AM5"],
+        height_mm=150,
+        tdp=220,
+    ),
+    Component(
+        id="cooler-boxed-intel",
+        name="Intel Laminar RM1",
+        category="cooler",
+        price=999,
+        tier="budget",
+        supported_sockets=["LGA1700"],
+        height_mm=47,
+        tdp=117,
+    ),
+    Component(
+        id="cooler-boxed-amd",
+        name="AMD Wraith Stealth",
+        category="cooler",
+        price=1299,
+        tier="budget",
+        supported_sockets=["AM4", "AM5"],
+        height_mm=54,
+        tdp=95,
+    ),
+    Component(
+        id="cooler-pa120",
+        name="Thermalright Peerless Assassin 120 SE",
+        category="cooler",
+        price=4499,
+        supported_sockets=["LGA1700", "LGA1200", "AM4", "AM5"],
+        height_mm=157,
+        tdp=260,
+    ),
+    Component(
+        id="cooler-ls520",
+        name="DeepCool LS520 SE",
+        category="cooler",
+        price=6999,
+        supported_sockets=["LGA1700", "LGA1200", "AM4", "AM5"],
+        height_mm=0,
+        tdp=280,
+    ),
+    Component(
+        id="storage-nv2-1tb",
+        name="Kingston NV2 1 TB",
+        category="storage",
+        price=6499,
+        storage_kind="M.2",
+    ),
+    Component(
+        id="storage-wd-blue-1tb",
+        name="WD Blue SN580 1 TB",
+        category="storage",
+        price=7999,
+        storage_kind="M.2",
+    ),
+    Component(
+        id="storage-980-1tb",
+        name="Samsung 980 1 TB",
+        category="storage",
+        price=8999,
+        storage_kind="M.2",
+    ),
+    Component(
+        id="storage-sata-480",
+        name="Kingston A400 480 GB",
+        category="storage",
+        price=3499,
+        tier="budget",
+        storage_kind="2.5 SATA",
+    ),
+    Component(
+        id="storage-sata-1tb",
+        name="Samsung 870 EVO 1 TB",
+        category="storage",
+        price=9999,
+        storage_kind="2.5 SATA",
+    ),
+    Component(
+        id="storage-sata-240",
+        name="Netac N600S 240 GB",
+        category="storage",
+        price=1999,
+        tier="budget",
+        storage_kind="2.5 SATA",
+    ),
+    Component(
+        id="hdd-wd-blue-1tb",
+        name="WD Blue 1 TB 7200 RPM",
+        category="hdd",
+        price=4999,
+        drive_bays_35=1,
+    ),
+    Component(
+        id="hdd-seagate-2tb",
+        name="Seagate BarraCuda 2 TB",
+        category="hdd",
+        price=6499,
+        drive_bays_35=1,
+    ),
+    Component(
+        id="hdd-toshiba-1tb",
+        name="Toshiba P300 1 TB",
+        category="hdd",
+        price=5199,
+        drive_bays_35=1,
+    ),
+    Component(
+        id="hdd-wd-purple-2tb",
+        name="WD Purple 2 TB",
+        category="hdd",
+        price=7299,
+        drive_bays_35=1,
+    ),
+    Component(
+        id="hdd-seagate-1tb-budget",
+        name="Seagate SkyHawk 1 TB",
+        category="hdd",
+        price=4299,
+        tier="budget",
+        drive_bays_35=1,
+    ),
+    Component(
+        id="case-deepcool-matrexx",
+        name="DeepCool MATREXX 40 3FS",
+        category="case",
+        price=4999,
+        tier="budget",
+        max_gpu_length_mm=320,
+        max_cooler_height_mm=165,
+        supported_form_factors=["Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-zalman-i3",
+        name="Zalman i3 NEO",
+        category="case",
+        price=5999,
+        max_gpu_length_mm=355,
+        max_cooler_height_mm=160,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-fractal-pop-air",
+        name="Fractal Design Pop Air",
+        category="case",
+        price=8999,
+        max_gpu_length_mm=405,
+        max_cooler_height_mm=170,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=3,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-aerocool-cylon",
+        name="AeroCool Cylon Mini",
+        category="case",
+        price=3999,
+        tier="budget",
+        max_gpu_length_mm=300,
+        max_cooler_height_mm=147,
+        supported_form_factors=["Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=1,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-thermaltake-h200",
+        name="Thermaltake H200 TG RGB",
+        category="case",
+        price=7499,
+        max_gpu_length_mm=320,
+        max_cooler_height_mm=180,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
 ]
 
 CATEGORY_LABELS: dict[Category, str] = {
@@ -360,6 +578,10 @@ CATEGORY_LABELS: dict[Category, str] = {
     "memory": "Оперативная память",
     "gpu": "Видеокарта",
     "psu": "Блок питания",
+    "cooler": "Охлаждение процессора",
+    "storage": "SSD-накопитель",
+    "hdd": "Жёсткий диск",
+    "case": "Корпус",
 }
 
 
