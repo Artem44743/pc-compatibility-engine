@@ -29,6 +29,7 @@ function renderCatalog() {
       return `
         <label class="component-field">
           <span class="field-label"><span>${escapeHtml(category.name)}</span><small>${category.id.toUpperCase()}</small></span>
+          <input type="search" data-search="${category.id}" placeholder="Поиск по названию" aria-label="Поиск: ${escapeHtml(category.name)}" autocomplete="off">
           <select data-category="${category.id}">
             <option value="">Не выбрано</option>
             ${options}
@@ -36,6 +37,16 @@ function renderCatalog() {
         </label>`;
     })
     .join("");
+
+  root.querySelectorAll("input[data-search]").forEach((input) => {
+    input.addEventListener("input", () => {
+      const select = root.querySelector(`select[data-category="${input.dataset.search}"]`);
+      const query = input.value.trim().toLocaleLowerCase("ru-RU");
+      for (const option of select.options) {
+        option.hidden = Boolean(option.value) && !option.textContent.toLocaleLowerCase("ru-RU").includes(query);
+      }
+    });
+  });
 
   root.querySelectorAll("select").forEach((select) => {
     select.addEventListener("change", () => {
