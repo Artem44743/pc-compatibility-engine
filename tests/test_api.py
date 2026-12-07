@@ -159,3 +159,15 @@ def test_case_rejects_gpu_that_is_too_long() -> None:
     assert payload["compatible"] is False
     assert any("Видеокарта не помещается" in issue for issue in payload["issues"])
 
+
+
+def test_catalog_persists_changes(tmp_path, monkeypatch) -> None:
+    import sqlite3
+
+    database = tmp_path / "catalog.sqlite3"
+    monkeypatch.setenv("PC_CATALOG_DB", str(database))
+    assert client.get("/api/catalog").json()["count"] == 63
+    with sqlite3.connect(database) as connection:
+        connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i5-14600k",))
+    assert client.get("/api/catalog").json()["count"] == 62
+    assert client.post("/api/check", json={"component_ids": ["cpu-i5-14600k"]}).status_code == 400

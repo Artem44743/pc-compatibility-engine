@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from .catalog import CATEGORY_LABELS, COMPONENTS, Component, catalog_by_category, get_component
+from .catalog import CATEGORY_LABELS, Component, catalog_by_category, get_component
 from .compatibility import CheckResult, check_compatibility
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -42,12 +42,13 @@ def static_file(file_path: str) -> FileResponse:
 
 @app.get("/api/catalog")
 def catalog() -> dict:
+    categories = catalog_by_category()
     return {
         "categories": [
-            {"id": key, "name": name, "components": catalog_by_category()[key]}
+            {"id": key, "name": name, "components": categories[key]}
             for key, name in CATEGORY_LABELS.items()
         ],
-        "count": len(COMPONENTS),
+        "count": sum(len(items) for items in categories.values()),
     }
 
 

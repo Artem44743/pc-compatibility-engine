@@ -14,7 +14,7 @@
 
 - **Backend:** FastAPI, Python 3.13, Pydantic.
 - **Frontend:** серверный HTML, CSS и vanilla JavaScript.
-- **Данные MVP:** демонстрационный каталог в Python-коде; база данных будет добавлена отдельной задачей.
+- **Данные MVP:** SQLite; при первом обращении база заполняется 63 демонстрационными компонентами.
 - **Тестирование:** pytest и FastAPI TestClient.
 - **Запуск:** Uvicorn.
 
@@ -32,6 +32,8 @@ py -3 -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
+
+База создаётся в `data/local/catalog.sqlite3`; путь можно изменить переменной окружения `PC_CATALOG_DB`. Повторный запуск не перезаписывает данные. Для нового каталога остановите сервер и удалите файл базы.
 
 Откройте `http://127.0.0.1:8000`. Документация API доступна по адресу `http://127.0.0.1:8000/docs`.
 

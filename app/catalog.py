@@ -1,3 +1,6 @@
+import os
+import sqlite3
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -31,7 +34,7 @@ class Component(BaseModel):
     drive_bays_25: int | None = None
 
 
-COMPONENTS = [
+SEED_COMPONENTS = [
     Component(
         id="cpu-i5-14600k",
         name="Intel Core i5-14600K",
@@ -585,12 +588,35 @@ CATEGORY_LABELS: dict[Category, str] = {
 }
 
 
+def database_path() -> Path:
+    return Path(os.environ.get("PC_CATALOG_DB", Path(__file__).resolve().parent.parent / "data" / "local" / "catalog.sqlite3"))
+
+
+def initialize_database() -> None:
+    path = database_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path, timeout=30) as connection:
+        connection.execute("CREATE TABLE IF NOT EXISTS components (id TEXT PRIMARY KEY, category TEXT NOT NULL, data TEXT NOT NULL)")
+        connection.execute("CREATE TABLE IF NOT EXISTS catalog_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        connection.execute("BEGIN IMMEDIATE")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'seeded'").fetchone() is None:
+            connection.executemany("INSERT OR IGNORE INTO components VALUES (?, ?, ?)", [(item.id, item.category, item.model_dump_json()) for item in SEED_COMPONENTS])
+            connection.execute("INSERT INTO catalog_metadata VALUES ('seeded', '1')")
+
+
 def get_component(component_id: str) -> Component | None:
-    return next((item for item in COMPONENTS if item.id == component_id), None)
+    initialize_database()
+    with sqlite3.connect(database_path()) as connection:
+        row = connection.execute("SELECT data FROM components WHERE id = ?", (component_id,)).fetchone()
+    return Component.model_validate_json(row[0]) if row else None
 
 
 def catalog_by_category() -> dict[Category, list[Component]]:
-    return {
-        category: [item for item in COMPONENTS if item.category == category]
-        for category in CATEGORY_LABELS
-    }
+    initialize_database()
+    with sqlite3.connect(database_path()) as connection:
+        rows = connection.execute("SELECT data FROM components ORDER BY rowid").fetchall()
+    result = {category: [] for category in CATEGORY_LABELS}
+    for row in rows:
+        component = Component.model_validate_json(row[0])
+        result[component.category].append(component)
+    return result
