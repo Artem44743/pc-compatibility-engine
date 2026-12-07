@@ -2,7 +2,7 @@ import os
 import json
 import sqlite3
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -33,6 +33,7 @@ class Component(BaseModel):
     m2_slots: int | None = None
     drive_bays_35: int | None = None
     drive_bays_25: int | None = None
+    specifications: dict[str, Any] = Field(default_factory=dict)
 
 
 SEED_COMPONENTS = [
@@ -772,6 +773,11 @@ def initialize_database() -> None:
                         max_cooler_height_mm=row.get('max_cpu_cooler_mm'),
                         supported_form_factors=[factors.get(x, x) for x in row.get('supports_form_factors', [])],
                         storage_kind='M.2' if str(row.get('form_factor', '')).startswith('M.2') else None,
+                        specifications={
+                            key: value
+                            for key, value in row.items()
+                            if key not in {'id', 'vendor', 'model', 'source', 'last_verified', 'notes', 'use_cases'}
+                        },
                     )
                     connection.execute('INSERT OR IGNORE INTO components VALUES (?, ?, ?)', (component.id, component.category, component.model_dump_json()))
             connection.execute("INSERT INTO catalog_metadata VALUES ('techfuel_2026', '1')")
@@ -781,6 +787,29 @@ def initialize_database() -> None:
                 [(item.id, item.category, item.model_dump_json()) for item in CASE_EXPANSION],
             )
             connection.execute("INSERT INTO catalog_metadata VALUES ('case_expansion_2026', '1')")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'component_specs_2026'").fetchone() is None:
+            data = json.loads((Path(__file__).parent / 'parts_dataset.json').read_text(encoding='utf-8'))
+            for rows in data.values():
+                if not isinstance(rows, list):
+                    continue
+                for row in rows:
+                    if not isinstance(row, dict) or 'id' not in row or 'vendor' not in row or 'model' not in row:
+                        continue
+                    component_id = 'techfuel-' + row['id']
+                    existing = connection.execute("SELECT data FROM components WHERE id = ?", (component_id,)).fetchone()
+                    if existing is None:
+                        continue
+                    component = Component.model_validate_json(existing[0])
+                    specifications = {
+                        key: value
+                        for key, value in row.items()
+                        if key not in {'id', 'vendor', 'model', 'source', 'last_verified', 'notes', 'use_cases'}
+                    }
+                    connection.execute(
+                        "UPDATE components SET data = ? WHERE id = ?",
+                        (component.model_copy(update={'specifications': specifications}).model_dump_json(), component_id),
+                    )
+            connection.execute("INSERT INTO catalog_metadata VALUES ('component_specs_2026', '1')")
 
 
 def get_component(component_id: str) -> Component | None:

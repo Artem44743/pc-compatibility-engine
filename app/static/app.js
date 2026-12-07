@@ -50,8 +50,27 @@ function specEntries(component) {
     drive_bays_35: "Отсеки 3.5\"",
     drive_bays_25: "Отсеки 2.5\"",
   };
+  const extraLabels = {
+    cores: "Ядер",
+    threads: "Потоков",
+    boost_ghz: "Boost",
+    chipset: "Чипсет",
+    ram_slots: "Слоты памяти",
+    ram_max_gb: "Максимальный объём памяти",
+    capacity_gb: "Объём",
+    kit: "Комплект",
+    speed_mtps: "Скорость памяти",
+    cas_latency: "CAS Latency",
+    vram_gb: "Видеопамять",
+    pcie: "PCIe",
+    pcie_gen: "PCIe",
+    efficiency: "Сертификация",
+    modular: "Модульность",
+    pcie_5_connectors: "Разъёмы PCIe 5",
+    supported_chipsets: "Поддерживаемые чипсеты",
+  };
   const units = { wattage: " Вт", tdp: " Вт", length_mm: " мм", height_mm: " мм", max_gpu_length_mm: " мм", max_cooler_height_mm: " мм" };
-  return Object.entries(labels)
+  const entries = Object.entries(labels)
     .map(([key, label]) => {
       let value = component[key];
       if (Array.isArray(value)) value = value.join(", ");
@@ -61,6 +80,16 @@ function specEntries(component) {
       return { label, value };
     })
     .filter(Boolean);
+  const covered = new Set(["id", "vendor", "model", "source", "last_verified", "notes", "use_cases", "socket", "ram_type", "tdp_w", "tgp_w", "wattage_w", "form_factor", "length_mm", "max_gpu_length_mm", "max_cpu_cooler_mm", "supports_form_factors"]);
+  for (const [key, rawValue] of Object.entries(component.specifications || {})) {
+    if (covered.has(key) || rawValue === null || rawValue === undefined || rawValue === "") continue;
+    let value = Array.isArray(rawValue) ? rawValue.join(", ") : rawValue;
+    if (key.endsWith("_gb")) value = `${value} ГБ`;
+    else if (key === "boost_ghz") value = `${value} ГГц`;
+    else if (key === "speed_mtps") value = `${value} MT/s`;
+    entries.push({ label: extraLabels[key] || key.replaceAll("_", " "), value });
+  }
+  return entries;
 }
 
 function renderSpecList(component, compact = false) {

@@ -223,6 +223,15 @@ def test_component_details_returns_category_list_and_specs() -> None:
     assert payload["component"]["socket"] == "LGA1700"
 
 
+def test_imported_component_details_include_extended_specifications() -> None:
+    response = client.get("/api/components/techfuel-cpu-r5-9600x")
+
+    assert response.status_code == 200
+    payload = response.json()["component"]
+    assert payload["specifications"]["cores"] == 6
+    assert payload["specifications"]["threads"] == 12
+
+
 def test_unknown_component_details_are_rejected() -> None:
     response = client.get("/api/components/component-does-not-exist")
 
