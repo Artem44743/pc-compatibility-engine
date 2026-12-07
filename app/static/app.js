@@ -3,7 +3,7 @@ const state = { catalog: [], selected: {} };
 const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"];
 
 function formatPrice(value) {
-  return `≈ ${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
+  return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
 }
 
 function escapeHtml(value) {
@@ -39,6 +39,14 @@ function renderCatalog() {
     .join("");
 
   root.querySelectorAll("input[data-category]").forEach((input) => {
+    input.addEventListener("focus", () => {
+      if (state.selected[input.dataset.category]) input.value = "";
+    });
+    input.addEventListener("blur", () => {
+      const category = state.catalog.find((item) => item.id === input.dataset.category);
+      const selected = category.components.find((item) => item.id === state.selected[category.id]);
+      if (selected && !input.value) input.value = `${selected.name} — ${formatPrice(selected.price)}`;
+    });
     input.addEventListener("input", () => {
       const category = state.catalog.find((item) => item.id === input.dataset.category);
       const component = category.components.find((item) => `${item.name} — ${formatPrice(item.price)}` === input.value);
