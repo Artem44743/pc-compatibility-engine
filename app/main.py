@@ -99,6 +99,11 @@ def component_page(component_id: str) -> FileResponse:
     return FileResponse(BASE_DIR / "templates" / "index.html")
 
 
+@app.get("/processors", include_in_schema=False)
+def processors_page() -> FileResponse:
+    return FileResponse(BASE_DIR / "templates" / "index.html")
+
+
 @app.get("/static/{file_path:path}", include_in_schema=False)
 def static_file(file_path: str) -> FileResponse:
     path = (BASE_DIR / "static" / file_path).resolve()
@@ -131,6 +136,11 @@ def component_details(component_id: str) -> dict:
         "category_name": CATEGORY_LABELS[component.category],
         "components": categories[component.category],
     }
+
+
+@app.get("/api/processors")
+def processors() -> dict:
+    return {"components": catalog_by_category()["cpu"]}
 
 
 @app.post("/api/catalog/filter")

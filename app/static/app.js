@@ -4,6 +4,8 @@ const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "
 const componentPageId = location.pathname.startsWith("/components/")
   ? decodeURIComponent(location.pathname.slice("/components/".length))
   : null;
+const processorPage = location.pathname === "/processors";
+const builderPage = !componentPageId && !processorPage;
 
 function formatPrice(value) {
   return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
@@ -122,6 +124,29 @@ function renderComponentPage(data) {
             ${renderSpecList(component, true)}
           </a>`).join("")}</div>
       </section>
+    </section>`;
+}
+
+function renderProcessorPage(data) {
+  document.querySelector("#app-main").innerHTML = `
+    <section class="processor-page-heading">
+      <a class="back-link" href="/">← Вернуться к сборке</a>
+      <p class="eyebrow">КАТАЛОГ / КОМПОНЕНТЫ</p>
+      <h1>Процессор</h1>
+      <p class="intro-copy">Выберите процессор, чтобы добавить его на главную страницу и подобрать совместимые компоненты.</p>
+    </section>
+    <section class="panel processor-panel">
+      <div class="panel-heading"><div><p class="section-kicker">КАТАЛОГ ПРОЦЕССОРОВ</p><h2>Все модели</h2></div><span class="list-count">${data.components.length}</span></div>
+      <div class="processor-table-wrap"><table class="processor-table"><thead><tr><th>Модель</th><th>Ядра</th><th>Сокет</th><th>Год выпуска</th><th>Цена</th><th></th></tr></thead><tbody>
+        ${data.components.map((component) => `<tr>
+          <td><a href="/components/${encodeURIComponent(component.id)}">${escapeHtml(component.name)}</a></td>
+          <td>${component.cores ?? "Не указано"}</td>
+          <td>${escapeHtml(component.socket || "Не указано")}</td>
+          <td>${component.release_year ?? "Не указан"}</td>
+          <td>${formatPrice(component.price)}</td>
+          <td><button class="primary-button processor-select" type="button" data-select-processor="${escapeHtml(component.id)}">Выбрать</button></td>
+        </tr>`).join("")}
+      </tbody></table></div>
     </section>`;
 }
 
@@ -281,7 +306,7 @@ function renderSavedBuilds() {
 }
 
 async function loadSavedBuilds() {
-  if (!state.user || componentPageId) return;
+  if (!state.user || !builderPage) return;
   const response = await fetch("/api/saved-builds");
   if (!response.ok) return;
   state.savedBuilds = await response.json();
@@ -295,7 +320,7 @@ async function loadSession() {
   if (requestVersion !== state.authVersion) return;
   state.user = data.user;
   renderAuth();
-  if (state.user && !componentPageId) await loadSavedBuilds();
+  if (state.user && builderPage) await loadSavedBuilds();
 }
 
 async function updateCheck() {
@@ -309,6 +334,12 @@ async function updateCheck() {
 }
 
 async function loadCatalog() {
+  if (processorPage) {
+    const response = await fetch("/api/processors");
+    if (!response.ok) throw new Error("Processors not found");
+    renderProcessorPage(await response.json());
+    return;
+  }
   if (componentPageId) {
     const response = await fetch(`/api/components/${encodeURIComponent(componentPageId)}`);
     if (!response.ok) throw new Error("Component not found");
@@ -324,7 +355,7 @@ async function loadCatalog() {
   if (Object.keys(state.selected).length) await refreshCompatibleOptions();
 }
 
-if (!componentPageId) document.querySelector("#reset-button").addEventListener("click", () => {
+if (builderPage) document.querySelector("#reset-button").addEventListener("click", () => {
   state.selected = {};
   state.visibleIds = null;
   saveSelectionDraft();
@@ -394,7 +425,7 @@ document.addEventListener("click", (event) => {
   }
 });
 
-if (!componentPageId) document.querySelector("#save-build-button").addEventListener("click", async () => {
+if (builderPage) document.querySelector("#save-build-button").addEventListener("click", async () => {
   const nameInput = document.querySelector("#build-name");
   const name = nameInput.value.trim();
   if (!name) {
@@ -418,7 +449,7 @@ if (!componentPageId) document.querySelector("#save-build-button").addEventListe
   }
 });
 
-if (!componentPageId) document.querySelector("#saved-builds-body").addEventListener("click", async (event) => {
+if (builderPage) document.querySelector("#saved-builds-body").addEventListener("click", async (event) => {
   const button = event.target.closest("[data-delete-build]");
   if (!button) return;
   const response = await fetch(`/api/saved-builds/${button.dataset.deleteBuild}`, { method: "DELETE" });
@@ -429,7 +460,16 @@ if (!componentPageId) document.querySelector("#saved-builds-body").addEventListe
 
 renderAuth();
 renderAuthMode();
-if (!componentPageId) restoreSelectionDraft();
+if (builderPage) restoreSelectionDraft();
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-select-processor]");
+  if (!button) return;
+  let draft = {};
+  try { draft = JSON.parse(sessionStorage.getItem("pc-selection-draft") || "{}"); } catch { draft = {}; }
+  draft.cpu = button.dataset.selectProcessor;
+  sessionStorage.setItem("pc-selection-draft", JSON.stringify(draft));
+  window.location.href = "/";
+});
 Promise.all([loadCatalog(), loadSession()]).catch(() => {
   const catalog = document.querySelector("#catalog");
   if (catalog) catalog.innerHTML = '<p class="loading error">Не удалось загрузить каталог. Обновите страницу.</p>';

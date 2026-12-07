@@ -238,11 +238,22 @@ def test_unknown_component_details_are_rejected() -> None:
     assert response.status_code == 404
 
 
+def test_processors_page_returns_cpu_catalog_with_release_year() -> None:
+    response = client.get("/api/processors")
+
+    assert response.status_code == 200
+    components = response.json()["components"]
+    assert len(components) >= 35
+    cpu = next(component for component in components if component["id"] == "cpu-i5-14600k")
+    assert cpu["release_year"] == 2023
+    assert cpu["socket"] == "LGA1700"
+
+
 def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "component-page-1" in response.text
+    assert "processor-tab-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:

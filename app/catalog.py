@@ -33,6 +33,8 @@ class Component(BaseModel):
     m2_slots: int | None = None
     drive_bays_35: int | None = None
     drive_bays_25: int | None = None
+    release_year: int | None = None
+    cores: int | None = None
     specifications: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -577,6 +579,69 @@ SEED_COMPONENTS = [
     ),
 ]
 
+
+CPU_RELEASE_YEARS = {
+    "cpu-i5-14600k": 2023,
+    "cpu-i5-12400f": 2022,
+    "cpu-i7-14700k": 2023,
+    "cpu-r7-7800x3d": 2023,
+    "cpu-r5-7600": 2022,
+    "cpu-r7-5800x": 2020,
+    "cpu-i3-12100f": 2022,
+    "cpu-i3-10100f": 2020,
+    "cpu-r5-5500": 2022,
+    "cpu-r5-4500": 2022,
+    "cpu-r5-9600x": 2024,
+    "cpu-r7-9700x": 2024,
+    "cpu-r7-9800x3d": 2024,
+    "cpu-r9-9900x": 2024,
+    "cpu-cu7-265k": 2024,
+    "amd-ryzen-9-9950x3d2-dual-edition": 2026,
+    "amd-ryzen-9-9950x3d": 2025,
+    "amd-ryzen-9-9950x": 2024,
+    "amd-ryzen-9-9900x3d": 2025,
+    "amd-ryzen-7-9850x3d": 2026,
+    "cpu-intel-core-ultra-9-285k": 2024,
+    "cpu-intel-core-ultra-7-265kf": 2024,
+    "cpu-intel-core-ultra-5-245kf": 2024,
+    "cpu-intel-core-ultra-5-225f": 2025,
+    "cpu-intel-core-ultra-5-225": 2025,
+    "cpu-intel-core-i7-14700k": 2023,
+    "cpu-intel-core-i7-14700kf": 2023,
+    "cpu-intel-core-i9-14900k": 2023,
+    "cpu-intel-core-i9-14900kf": 2023,
+    "amd-ryzen-9-7950x3d": 2023,
+    "amd-ryzen-9-7950x": 2022,
+    "amd-ryzen-9-7900x": 2022,
+    "amd-ryzen-9-7900": 2023,
+    "amd-ryzen-7-7800x3d": 2023,
+    "amd-ryzen-7-7700x": 2022,
+    "amd-ryzen-5-7600x": 2022,
+    "amd-ryzen-5-7600": 2022,
+    "amd-ryzen-7-8700g": 2024,
+    "amd-ryzen-5-8600g": 2024,
+}
+
+CPU_CORE_COUNTS = {
+    "cpu-i5-14600k": 14,
+    "cpu-i5-12400f": 6,
+    "cpu-i7-14700k": 20,
+    "cpu-r7-7800x3d": 8,
+    "cpu-r5-7600": 6,
+    "cpu-r7-5800x": 8,
+    "cpu-i3-12100f": 4,
+    "cpu-i3-10100f": 4,
+    "cpu-r5-5500": 6,
+    "cpu-r5-4500": 6,
+}
+
+SEED_COMPONENTS = [
+    item.model_copy(update={"release_year": CPU_RELEASE_YEARS.get(item.id), "cores": CPU_CORE_COUNTS.get(item.id)})
+    if item.category == "cpu"
+    else item
+    for item in SEED_COMPONENTS
+]
+
 CATEGORY_LABELS: dict[Category, str] = {
     "cpu": "Процессор",
     "motherboard": "Материнская плата",
@@ -773,6 +838,8 @@ def initialize_database() -> None:
                         max_cooler_height_mm=row.get('max_cpu_cooler_mm'),
                         supported_form_factors=[factors.get(x, x) for x in row.get('supports_form_factors', [])],
                         storage_kind='M.2' if str(row.get('form_factor', '')).startswith('M.2') else None,
+                        release_year=CPU_RELEASE_YEARS.get(row['id']) if category == 'cpu' else None,
+                        cores=row.get('cores') if category == 'cpu' else None,
                         specifications={
                             key: value
                             for key, value in row.items()
@@ -805,11 +872,30 @@ def initialize_database() -> None:
                         for key, value in row.items()
                         if key not in {'id', 'vendor', 'model', 'source', 'last_verified', 'notes', 'use_cases'}
                     }
+                    is_cpu = row.get('id', '').startswith('cpu-') or row.get('id', '').startswith('amd-')
+                    release_year = CPU_RELEASE_YEARS.get(row['id']) if is_cpu else None
+                    cores = row.get('cores') if is_cpu else None
                     connection.execute(
                         "UPDATE components SET data = ? WHERE id = ?",
-                        (component.model_copy(update={'specifications': specifications}).model_dump_json(), component_id),
+                        (component.model_copy(update={'specifications': specifications, 'release_year': release_year, 'cores': cores}).model_dump_json(), component_id),
                     )
             connection.execute("INSERT INTO catalog_metadata VALUES ('component_specs_2026', '1')")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'cpu_metadata_2026'").fetchone() is None:
+            for component_id, release_year in CPU_RELEASE_YEARS.items():
+                existing = connection.execute("SELECT data FROM components WHERE id = ?", (component_id,)).fetchone()
+                if existing is None:
+                    continue
+                component = Component.model_validate_json(existing[0])
+                connection.execute(
+                    "UPDATE components SET data = ? WHERE id = ?",
+                    (
+                        component.model_copy(
+                            update={"release_year": release_year, "cores": CPU_CORE_COUNTS.get(component_id, component.cores)}
+                        ).model_dump_json(),
+                        component_id,
+                    ),
+                )
+            connection.execute("INSERT INTO catalog_metadata VALUES ('cpu_metadata_2026', '1')")
 
 
 def get_component(component_id: str) -> Component | None:
