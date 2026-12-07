@@ -29,9 +29,13 @@ class SelectionRequest(BaseModel):
     component_ids: list[str] = Field(default_factory=list, max_length=9)
 
 
-class AuthRequest(BaseModel):
+class LoginRequest(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=6, max_length=128)
+
+
+class RegisterRequest(LoginRequest):
+    name: str = Field(min_length=2, max_length=50)
 
 
 class BuildRequest(SelectionRequest):
@@ -41,6 +45,7 @@ class BuildRequest(SelectionRequest):
 class AuthUser(BaseModel):
     id: int
     email: str
+    name: str
 
 
 class CheckResponse(BaseModel):
@@ -141,10 +146,10 @@ def auth_me(request: Request) -> dict:
 
 
 @app.post("/api/auth/register", response_model=AuthUser)
-def register(payload: AuthRequest, response: Response) -> AuthUser:
+def register(payload: RegisterRequest, response: Response) -> AuthUser:
     email = _validate_email(payload.email)
     try:
-        user = create_user(email, payload.password)
+        user = create_user(email, payload.name, payload.password)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     _set_session_cookie(response, user["id"])
@@ -152,7 +157,7 @@ def register(payload: AuthRequest, response: Response) -> AuthUser:
 
 
 @app.post("/api/auth/login", response_model=AuthUser)
-def login(payload: AuthRequest, response: Response) -> AuthUser:
+def login(payload: LoginRequest, response: Response) -> AuthUser:
     email = _validate_email(payload.email)
     user = authenticate_user(email, payload.password)
     if user is None:

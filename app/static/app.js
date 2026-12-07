@@ -1,4 +1,4 @@
-const state = { catalog: [], visibleIds: null, selected: {}, user: null, authMode: "login", savedBuilds: [] };
+const state = { catalog: [], visibleIds: null, selected: {}, user: null, authMode: "login", savedBuilds: [], authVersion: 0 };
 
 const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"];
 
@@ -110,9 +110,15 @@ function setAuthMessage(message = "") {
 
 function renderAuth() {
   const loggedIn = Boolean(state.user);
-  document.querySelector("#user-status").textContent = loggedIn ? state.user.email : "Гость";
+  const accountName = loggedIn ? state.user.name : "Гость";
+  document.querySelector("#user-status").textContent = accountName;
+  document.querySelector("#account-avatar").textContent = loggedIn ? accountName.trim().slice(0, 1).toUpperCase() : "?";
   document.querySelector("#login-button").hidden = loggedIn;
-  document.querySelector("#logout-button").hidden = !loggedIn;
+  document.querySelector("#account-wrap").hidden = !loggedIn;
+  if (!loggedIn) {
+    document.querySelector("#account-menu").hidden = true;
+    document.querySelector("#account-button").setAttribute("aria-expanded", "false");
+  }
   document.querySelector("#build-name").disabled = !loggedIn;
   document.querySelector("#save-build-button").disabled = !loggedIn;
   document.querySelector("#saved-login-note").hidden = loggedIn;
@@ -126,6 +132,8 @@ function renderAuthMode() {
   document.querySelector("#auth-submit").textContent = register ? "Зарегистрироваться" : "Войти";
   document.querySelector("#auth-mode-login").classList.toggle("active", !register);
   document.querySelector("#auth-mode-register").classList.toggle("active", register);
+  document.querySelector("#name-field").hidden = !register;
+  document.querySelector("#name-field input").required = register;
   setAuthMessage();
 }
 
@@ -161,8 +169,10 @@ async function loadSavedBuilds() {
 }
 
 async function loadSession() {
+  const requestVersion = state.authVersion;
   const response = await fetch("/api/auth/me");
   const data = await response.json();
+  if (requestVersion !== state.authVersion) return;
   state.user = data.user;
   renderAuth();
   if (state.user) await loadSavedBuilds();
@@ -212,11 +222,14 @@ document.querySelector("#auth-mode-register").addEventListener("click", () => {
 
 document.querySelector("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  state.authVersion += 1;
   const form = new FormData(event.currentTarget);
+  const payload = { email: form.get("email"), password: form.get("password") };
+  if (state.authMode === "register") payload.name = form.get("name");
   const response = await fetch(`/api/auth/${state.authMode}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+    body: JSON.stringify(payload),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -232,10 +245,25 @@ document.querySelector("#auth-form").addEventListener("submit", async (event) =>
 });
 
 document.querySelector("#logout-button").addEventListener("click", async () => {
+  state.authVersion += 1;
   await fetch("/api/auth/logout", { method: "POST" });
   state.user = null;
   state.savedBuilds = [];
   renderAuth();
+});
+
+document.querySelector("#account-button").addEventListener("click", () => {
+  const menu = document.querySelector("#account-menu");
+  menu.hidden = !menu.hidden;
+  document.querySelector("#account-button").setAttribute("aria-expanded", String(!menu.hidden));
+});
+
+document.addEventListener("click", (event) => {
+  const account = document.querySelector("#account-wrap");
+  if (!account.contains(event.target)) {
+    document.querySelector("#account-menu").hidden = true;
+    document.querySelector("#account-button").setAttribute("aria-expanded", "false");
+  }
 });
 
 document.querySelector("#save-build-button").addEventListener("click", async () => {

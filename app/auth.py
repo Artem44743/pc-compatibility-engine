@@ -21,6 +21,7 @@ def ensure_auth_tables() -> None:
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                display_name TEXT NOT NULL DEFAULT '',
                 password_hash TEXT NOT NULL,
                 created_at INTEGER NOT NULL
             )
@@ -57,6 +58,9 @@ def ensure_auth_tables() -> None:
             )
             """
         )
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(users)").fetchall()}
+        if "display_name" not in columns:
+            connection.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_saved_builds_user ON saved_builds(user_id)")
         connection.commit()
@@ -84,7 +88,7 @@ def _verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def create_user(email: str, password: str) -> dict[str, Any]:
+def create_user(email: str, display_name: str, password: str) -> dict[str, Any]:
     ensure_auth_tables()
     email = normalize_email(email)
     now = int(time.time())
@@ -92,26 +96,26 @@ def create_user(email: str, password: str) -> dict[str, Any]:
     try:
         with sqlite3.connect(database_path()) as connection:
             cursor = connection.execute(
-                "INSERT INTO users(email, password_hash, created_at) VALUES (?, ?, ?)",
-                (email, password_hash, now),
+                "INSERT INTO users(email, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
+                (email, display_name.strip(), password_hash, now),
             )
             user_id = cursor.lastrowid
             connection.commit()
     except sqlite3.IntegrityError as error:
         raise ValueError("Пользователь с таким email уже зарегистрирован.") from error
-    return {"id": user_id, "email": email}
+    return {"id": user_id, "email": email, "name": display_name.strip()}
 
 
 def authenticate_user(email: str, password: str) -> dict[str, Any] | None:
     ensure_auth_tables()
     with sqlite3.connect(database_path()) as connection:
         row = connection.execute(
-            "SELECT id, email, password_hash FROM users WHERE email = ? COLLATE NOCASE",
+            "SELECT id, email, display_name, password_hash FROM users WHERE email = ? COLLATE NOCASE",
             (normalize_email(email),),
         ).fetchone()
-    if not row or not _verify_password(password, row[2]):
+    if not row or not _verify_password(password, row[3]):
         return None
-    return {"id": row[0], "email": row[1]}
+    return {"id": row[0], "email": row[1], "name": row[2] or row[1].split("@", 1)[0]}
 
 
 def create_session(user_id: int) -> str:
@@ -127,22 +131,22 @@ def create_session(user_id: int) -> str:
 
 
 def get_user_by_session(token: str | None) -> dict[str, Any] | None:
+    ensure_auth_tables()
     if not token:
         return None
-    ensure_auth_tables()
     now = int(time.time())
     with sqlite3.connect(database_path()) as connection:
         connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
         row = connection.execute(
             """
-            SELECT users.id, users.email
+            SELECT users.id, users.email, users.display_name
             FROM sessions JOIN users ON users.id = sessions.user_id
             WHERE sessions.token = ? AND sessions.expires_at > ?
             """,
             (token, now),
         ).fetchone()
         connection.commit()
-    return {"id": row[0], "email": row[1]} if row else None
+    return {"id": row[0], "email": row[1], "name": row[2] or row[1].split("@", 1)[0]} if row else None
 
 
 def delete_session(token: str | None) -> None:

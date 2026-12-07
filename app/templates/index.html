@@ -17,9 +17,16 @@
         <span>Каталог MVP</span>
       </div>
       <div class="auth-controls">
-        <span id="user-status" class="auth-status">Гость</span>
         <button id="login-button" class="text-button" type="button">Войти</button>
-        <button id="logout-button" class="text-button" type="button" hidden>Выйти</button>
+        <div id="account-wrap" class="account-wrap" hidden>
+          <button id="account-button" class="account-button" type="button" aria-expanded="false">
+            <span id="account-avatar" class="account-avatar">?</span>
+            <span id="user-status" class="auth-status">Гость</span>
+          </button>
+          <div id="account-menu" class="account-menu" hidden>
+            <button id="logout-button" class="menu-action" type="button">Выйти из аккаунта</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -116,12 +123,13 @@
           <button id="auth-mode-login" class="auth-mode-button active" type="button">Вход</button>
           <button id="auth-mode-register" class="auth-mode-button" type="button">Регистрация</button>
         </div>
+        <label id="name-field" class="dialog-field" hidden>Имя<input name="name" type="text" autocomplete="name" minlength="2" maxlength="50"></label>
         <label class="dialog-field">Email<input name="email" type="email" autocomplete="email" required></label>
         <label class="dialog-field">Пароль<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
         <p id="auth-error" class="dialog-error" aria-live="polite"></p>
         <button id="auth-submit" class="primary-button dialog-submit" type="submit">Войти</button>
       </form>
     </dialog>
-    <script src="/static/app.js?v=auth-builds-1" defer></script>
+    <script src="/static/app.js?v=auth-builds-2" defer></script>
   </body>
 </html>

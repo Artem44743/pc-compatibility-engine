@@ -217,11 +217,13 @@ def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
     with TestClient(app) as auth_client:
         register = auth_client.post(
             "/api/auth/register",
-            json={"email": "builder@example.com", "password": "strong-password"},
+            json={"name": "Иван", "email": "builder@example.com", "password": "strong-password"},
         )
         assert register.status_code == 200
         assert register.json()["email"] == "builder@example.com"
+        assert register.json()["name"] == "Иван"
         assert auth_client.get("/api/auth/me").json()["user"]["email"] == "builder@example.com"
+        assert auth_client.get("/api/auth/me").json()["user"]["name"] == "Иван"
 
         saved = auth_client.post(
             "/api/saved-builds",
@@ -248,6 +250,14 @@ def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
         assert deleted.status_code == 200
         assert auth_client.get("/api/saved-builds").json() == []
 
+        auth_client.post("/api/auth/logout")
+        login = auth_client.post(
+            "/api/auth/login",
+            json={"email": "builder@example.com", "password": "strong-password"},
+        )
+        assert login.status_code == 200
+        assert login.json()["name"] == "Иван"
+
 
 def test_saved_builds_require_authentication(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("PC_CATALOG_DB", str(tmp_path / "catalog.sqlite3"))
@@ -257,3 +267,26 @@ def test_saved_builds_require_authentication(tmp_path, monkeypatch) -> None:
         "/api/saved-builds",
         json={"name": "Без сессии", "component_ids": ["cpu-i5-14600k"]},
     ).status_code == 401
+
+
+def test_existing_auth_database_gets_display_name_migration(tmp_path, monkeypatch) -> None:
+    import sqlite3
+
+    database = tmp_path / "catalog.sqlite3"
+    monkeypatch.setenv("PC_CATALOG_DB", str(database))
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL)"
+        )
+        connection.execute(
+            "INSERT INTO users(email, password_hash, created_at) VALUES (?, ?, ?)",
+            ("legacy@example.com", "legacy-hash", 1),
+        )
+        connection.commit()
+
+    assert client.get("/api/auth/me").json() == {"user": None}
+    with sqlite3.connect(database) as connection:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+        legacy_name = connection.execute("SELECT display_name FROM users").fetchone()[0]
+    assert "display_name" in columns
+    assert legacy_name == ""
