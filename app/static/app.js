@@ -3,7 +3,7 @@ const state = { catalog: [], selected: {} };
 const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"];
 
 function formatPrice(value) {
-  return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
+  return `≈ ${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
 }
 
 function escapeHtml(value) {

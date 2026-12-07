@@ -1,4 +1,5 @@
 import os
+import json
 import sqlite3
 from pathlib import Path
 from typing import Literal
@@ -23,7 +24,7 @@ class Component(BaseModel):
     tdp: int | None = None
     form_factor: str | None = None
     supported_sockets: list[str] = Field(default_factory=list)
-    length_mm: int | None = None
+    length_mm: float | None = None
     height_mm: int | None = None
     max_gpu_length_mm: int | None = None
     max_cooler_height_mm: int | None = None
@@ -602,13 +603,37 @@ def initialize_database() -> None:
         if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'seeded'").fetchone() is None:
             connection.executemany("INSERT OR IGNORE INTO components VALUES (?, ?, ?)", [(item.id, item.category, item.model_dump_json()) for item in SEED_COMPONENTS])
             connection.execute("INSERT INTO catalog_metadata VALUES ('seeded', '1')")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'techfuel_2026'").fetchone() is None:
+            data = json.loads((Path(__file__).parent / 'parts_dataset.json').read_text(encoding='utf-8'))
+            prices = {'cpu': 25000, 'gpu': 50000, 'motherboard': 18000, 'ram': 8000, 'storage': 7000, 'psu': 9000, 'case': 8000}
+            for kind, price in prices.items():
+                for row in data[kind]:
+                    category = {'ram': 'memory'}.get(kind, kind)
+                    factors = {'mATX': 'Micro-ATX', 'ITX': 'Mini-ITX'}
+                    component = Component(
+                        id='techfuel-' + row['id'], name=row['vendor'] + ' ' + row['model'],
+                        category=category, price=price, socket=row.get('socket'),
+                        memory_type=row.get('ram_type'), wattage=row.get('wattage_w'),
+                        tdp=row.get('tdp_w', row.get('tgp_w')), length_mm=row.get('length_mm'),
+                        form_factor=factors.get(row.get('form_factor'), row.get('form_factor')),
+                        max_gpu_length_mm=row.get('max_gpu_length_mm'),
+                        max_cooler_height_mm=row.get('max_cpu_cooler_mm'),
+                        supported_form_factors=[factors.get(x, x) for x in row.get('supports_form_factors', [])],
+                        storage_kind='M.2' if str(row.get('form_factor', '')).startswith('M.2') else None,
+                    )
+                    connection.execute('INSERT OR IGNORE INTO components VALUES (?, ?, ?)', (component.id, component.category, component.model_dump_json()))
+            connection.execute("INSERT INTO catalog_metadata VALUES ('techfuel_2026', '1')")
 
 
 def get_component(component_id: str) -> Component | None:
     initialize_database()
     with sqlite3.connect(database_path()) as connection:
         row = connection.execute("SELECT data FROM components WHERE id = ?", (component_id,)).fetchone()
-    return Component.model_validate_json(row[0]) if row else None
+    return clean_name(Component.model_validate_json(row[0])) if row else None
+
+
+def clean_name(component: Component) -> Component:
+    return component.model_copy(update={'name': component.name.replace('be quiet!', '').strip()})
 
 
 def catalog_by_category() -> dict[Category, list[Component]]:
@@ -617,6 +642,6 @@ def catalog_by_category() -> dict[Category, list[Component]]:
         rows = connection.execute("SELECT data FROM components ORDER BY rowid").fetchall()
     result = {category: [] for category in CATEGORY_LABELS}
     for row in rows:
-        component = Component.model_validate_json(row[0])
+        component = clean_name(Component.model_validate_json(row[0]))
         result[component.category].append(component)
     return result

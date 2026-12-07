@@ -14,7 +14,7 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 63
+    assert payload["count"] == 189
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -166,8 +166,8 @@ def test_catalog_persists_changes(tmp_path, monkeypatch) -> None:
 
     database = tmp_path / "catalog.sqlite3"
     monkeypatch.setenv("PC_CATALOG_DB", str(database))
-    assert client.get("/api/catalog").json()["count"] == 63
+    assert client.get("/api/catalog").json()["count"] == 189
     with sqlite3.connect(database) as connection:
         connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i5-14600k",))
-    assert client.get("/api/catalog").json()["count"] == 62
+    assert client.get("/api/catalog").json()["count"] == 188
     assert client.post("/api/check", json={"component_ids": ["cpu-i5-14600k"]}).status_code == 400
