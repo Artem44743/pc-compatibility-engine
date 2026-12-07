@@ -212,6 +212,30 @@ def test_catalog_filter_keeps_only_compatible_motherboards() -> None:
     assert "mb-b650-tomahawk" not in motherboard_ids
 
 
+def test_component_details_returns_category_list_and_specs() -> None:
+    response = client.get("/api/components/cpu-i5-14600k")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["component"]["id"] == "cpu-i5-14600k"
+    assert payload["category_name"] == "Процессор"
+    assert len(payload["components"]) >= 10
+    assert payload["component"]["socket"] == "LGA1700"
+
+
+def test_unknown_component_details_are_rejected() -> None:
+    response = client.get("/api/components/component-does-not-exist")
+
+    assert response.status_code == 404
+
+
+def test_component_page_is_available_for_direct_navigation() -> None:
+    response = client.get("/components/cpu-i5-14600k")
+
+    assert response.status_code == 200
+    assert "component-page-1" in response.text
+
+
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("PC_CATALOG_DB", str(tmp_path / "catalog.sqlite3"))
     with TestClient(app) as auth_client:

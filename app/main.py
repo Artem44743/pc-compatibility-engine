@@ -92,6 +92,13 @@ def index() -> FileResponse:
     return FileResponse(BASE_DIR / "templates" / "index.html")
 
 
+@app.get("/components/{component_id}", include_in_schema=False)
+def component_page(component_id: str) -> FileResponse:
+    if get_component(component_id) is None:
+        raise HTTPException(status_code=404, detail="Компонент не найден.")
+    return FileResponse(BASE_DIR / "templates" / "index.html")
+
+
 @app.get("/static/{file_path:path}", include_in_schema=False)
 def static_file(file_path: str) -> FileResponse:
     path = (BASE_DIR / "static" / file_path).resolve()
@@ -110,6 +117,19 @@ def catalog() -> dict:
             for key, name in CATEGORY_LABELS.items()
         ],
         "count": sum(len(items) for items in categories.values()),
+    }
+
+
+@app.get("/api/components/{component_id}")
+def component_details(component_id: str) -> dict:
+    component = get_component(component_id)
+    if component is None:
+        raise HTTPException(status_code=404, detail="Компонент не найден.")
+    categories = catalog_by_category()
+    return {
+        "component": component,
+        "category_name": CATEGORY_LABELS[component.category],
+        "components": categories[component.category],
     }
 
 

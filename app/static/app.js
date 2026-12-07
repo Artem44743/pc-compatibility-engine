@@ -1,6 +1,9 @@
 const state = { catalog: [], visibleIds: null, selected: {}, user: null, authMode: "login", savedBuilds: [], authVersion: 0 };
 
 const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"];
+const componentPageId = location.pathname.startsWith("/components/")
+  ? decodeURIComponent(location.pathname.slice("/components/".length))
+  : null;
 
 function formatPrice(value) {
   return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
@@ -13,6 +16,84 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function saveSelectionDraft() {
+  sessionStorage.setItem("pc-selection-draft", JSON.stringify(state.selected));
+}
+
+function restoreSelectionDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem("pc-selection-draft") || "{}");
+    if (draft && typeof draft === "object") state.selected = draft;
+  } catch {
+    state.selected = {};
+  }
+}
+
+function specEntries(component) {
+  const labels = {
+    price: "Цена",
+    socket: "Сокет",
+    memory_type: "Тип памяти",
+    wattage: "Мощность",
+    tdp: "TDP",
+    form_factor: "Форм-фактор",
+    supported_sockets: "Поддерживаемые сокеты",
+    length_mm: "Длина",
+    height_mm: "Высота",
+    max_gpu_length_mm: "Максимальная длина видеокарты",
+    max_cooler_height_mm: "Максимальная высота кулера",
+    supported_form_factors: "Поддерживаемые форм-факторы",
+    storage_kind: "Тип накопителя",
+    m2_slots: "Слоты M.2",
+    drive_bays_35: "Отсеки 3.5\"",
+    drive_bays_25: "Отсеки 2.5\"",
+  };
+  const units = { wattage: " Вт", tdp: " Вт", length_mm: " мм", height_mm: " мм", max_gpu_length_mm: " мм", max_cooler_height_mm: " мм" };
+  return Object.entries(labels)
+    .map(([key, label]) => {
+      let value = component[key];
+      if (Array.isArray(value)) value = value.join(", ");
+      if (value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length)) return null;
+      if (key === "price") value = formatPrice(value);
+      else if (units[key]) value = `${value}${units[key]}`;
+      return { label, value };
+    })
+    .filter(Boolean);
+}
+
+function renderSpecList(component, compact = false) {
+  const entries = specEntries(component).filter((entry) => !compact || entry.label !== "Цена");
+  return entries.length
+    ? `<dl class="spec-list">${entries.map((entry) => `<div><dt>${escapeHtml(entry.label)}</dt><dd>${escapeHtml(entry.value)}</dd></div>`).join("")}</dl>`
+    : '<p class="muted">Характеристики пока не указаны.</p>';
+}
+
+function renderComponentPage(data) {
+  const selected = data.component;
+  document.querySelector("#app-main").innerHTML = `
+    <section class="component-page-heading">
+      <a class="back-link" href="/">← Вернуться к сборке</a>
+      <p class="eyebrow">КАТАЛОГ / ${escapeHtml(data.category_name).toUpperCase()}</p>
+      <h1>${escapeHtml(selected.name)}</h1>
+      <p class="intro-copy">Подробные характеристики выбранного компонента и список моделей этой категории.</p>
+    </section>
+    <section class="component-page-layout">
+      <article class="panel component-detail-card">
+        <div class="component-detail-top"><span class="component-category">${escapeHtml(data.category_name)}</span><strong>${formatPrice(selected.price)}</strong></div>
+        <h2>${escapeHtml(selected.name)}</h2>
+        ${renderSpecList(selected)}
+      </article>
+      <section class="component-list-section" aria-labelledby="component-list-title">
+        <div class="panel-heading"><div><p class="section-kicker">КАТАЛОГ КАТЕГОРИИ</p><h2 id="component-list-title">Все компоненты</h2></div><span class="list-count">${data.components.length}</span></div>
+        <div class="component-cards">${data.components.map((component) => `
+          <a class="component-card${component.id === selected.id ? " active" : ""}" href="/components/${encodeURIComponent(component.id)}">
+            <div class="component-card-heading"><h3>${escapeHtml(component.name)}</h3><strong>${formatPrice(component.price)}</strong></div>
+            ${renderSpecList(component, true)}
+          </a>`).join("")}</div>
+      </section>
+    </section>`;
 }
 
 function renderCatalog() {
@@ -59,8 +140,13 @@ function renderCatalog() {
         input.value = "";
       } else if (component) state.selected[category.id] = component.id;
       else delete state.selected[category.id];
+      saveSelectionDraft();
       await updateCheck();
-      if (component) await refreshCompatibleOptions();
+      if (component) {
+        window.location.href = `/components/${encodeURIComponent(component.id)}`;
+      } else {
+        await refreshCompatibleOptions();
+      }
     });
   });
 }
@@ -119,11 +205,16 @@ function renderAuth() {
     document.querySelector("#account-menu").hidden = true;
     document.querySelector("#account-button").setAttribute("aria-expanded", "false");
   }
-  document.querySelector("#build-name").disabled = !loggedIn;
-  document.querySelector("#save-build-button").disabled = !loggedIn;
-  document.querySelector("#saved-login-note").hidden = loggedIn;
-  document.querySelector("#saved-table-wrap").hidden = !loggedIn;
-  if (!loggedIn) document.querySelector("#saved-builds-body").innerHTML = "";
+  const buildName = document.querySelector("#build-name");
+  const saveBuildButton = document.querySelector("#save-build-button");
+  const savedLoginNote = document.querySelector("#saved-login-note");
+  const savedTableWrap = document.querySelector("#saved-table-wrap");
+  const savedBuildsBody = document.querySelector("#saved-builds-body");
+  if (buildName) buildName.disabled = !loggedIn;
+  if (saveBuildButton) saveBuildButton.disabled = !loggedIn;
+  if (savedLoginNote) savedLoginNote.hidden = loggedIn;
+  if (savedTableWrap) savedTableWrap.hidden = !loggedIn;
+  if (!loggedIn && savedBuildsBody) savedBuildsBody.innerHTML = "";
 }
 
 function renderAuthMode() {
@@ -161,7 +252,7 @@ function renderSavedBuilds() {
 }
 
 async function loadSavedBuilds() {
-  if (!state.user) return;
+  if (!state.user || componentPageId) return;
   const response = await fetch("/api/saved-builds");
   if (!response.ok) return;
   state.savedBuilds = await response.json();
@@ -175,7 +266,7 @@ async function loadSession() {
   if (requestVersion !== state.authVersion) return;
   state.user = data.user;
   renderAuth();
-  if (state.user) await loadSavedBuilds();
+  if (state.user && !componentPageId) await loadSavedBuilds();
 }
 
 async function updateCheck() {
@@ -189,17 +280,25 @@ async function updateCheck() {
 }
 
 async function loadCatalog() {
+  if (componentPageId) {
+    const response = await fetch(`/api/components/${encodeURIComponent(componentPageId)}`);
+    if (!response.ok) throw new Error("Component not found");
+    renderComponentPage(await response.json());
+    return;
+  }
   const response = await fetch("/api/catalog");
   const data = await response.json();
   state.catalog = data.categories;
   document.querySelector("#catalog-count").textContent = data.count;
   renderCatalog();
   await updateCheck();
+  if (Object.keys(state.selected).length) await refreshCompatibleOptions();
 }
 
-document.querySelector("#reset-button").addEventListener("click", () => {
+if (!componentPageId) document.querySelector("#reset-button").addEventListener("click", () => {
   state.selected = {};
   state.visibleIds = null;
+  saveSelectionDraft();
   renderCatalog();
   updateCheck();
 });
@@ -266,7 +365,7 @@ document.addEventListener("click", (event) => {
   }
 });
 
-document.querySelector("#save-build-button").addEventListener("click", async () => {
+if (!componentPageId) document.querySelector("#save-build-button").addEventListener("click", async () => {
   const nameInput = document.querySelector("#build-name");
   const name = nameInput.value.trim();
   if (!name) {
@@ -290,7 +389,7 @@ document.querySelector("#save-build-button").addEventListener("click", async () 
   }
 });
 
-document.querySelector("#saved-builds-body").addEventListener("click", async (event) => {
+if (!componentPageId) document.querySelector("#saved-builds-body").addEventListener("click", async (event) => {
   const button = event.target.closest("[data-delete-build]");
   if (!button) return;
   const response = await fetch(`/api/saved-builds/${button.dataset.deleteBuild}`, { method: "DELETE" });
@@ -301,6 +400,8 @@ document.querySelector("#saved-builds-body").addEventListener("click", async (ev
 
 renderAuth();
 renderAuthMode();
+if (!componentPageId) restoreSelectionDraft();
 Promise.all([loadCatalog(), loadSession()]).catch(() => {
-  document.querySelector("#catalog").innerHTML = '<p class="loading error">Не удалось загрузить каталог. Обновите страницу.</p>';
+  const catalog = document.querySelector("#catalog");
+  if (catalog) catalog.innerHTML = '<p class="loading error">Не удалось загрузить каталог. Обновите страницу.</p>';
 });
