@@ -45,7 +45,7 @@ h2 { margin-bottom: 0; font-size: 22px; letter-spacing: -0.025em; }
 .field-label small { color: var(--muted); font-size: 10px; letter-spacing: 0.1em; }
 select { width: 100%; min-height: 48px; padding: 0 36px 0 13px; color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 4px; outline: none; }
 select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
-.component-field input { width: 100%; min-height: 42px; margin-bottom: 6px; padding: 0 13px; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; outline: none; }
+.component-field input { width: 100%; min-height: 48px; padding: 0 13px; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; outline: none; }
 .component-field input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
 .loading { color: var(--muted); font-size: 14px; }
 .error { color: var(--red); }

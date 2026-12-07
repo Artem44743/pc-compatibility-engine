@@ -20,38 +20,30 @@ function renderCatalog() {
   root.innerHTML = state.catalog
     .map((category) => {
       const selectedId = state.selected[category.id] || "";
+      const selected = category.components.find((component) => component.id === selectedId);
       const options = category.components
         .map(
           (component) =>
-            `<option value="${escapeHtml(component.id)}" ${component.id === selectedId ? "selected" : ""}>${escapeHtml(component.name)} — ${formatPrice(component.price)}</option>`,
+            `<option value="${escapeHtml(component.name)} — ${formatPrice(component.price)}"></option>`,
         )
         .join("");
       return `
         <label class="component-field">
           <span class="field-label"><span>${escapeHtml(category.name)}</span><small>${category.id.toUpperCase()}</small></span>
-          <input type="search" data-search="${category.id}" placeholder="Поиск по названию" aria-label="Поиск: ${escapeHtml(category.name)}" autocomplete="off">
-          <select data-category="${category.id}">
-            <option value="">Не выбрано</option>
+          <input type="text" data-category="${category.id}" list="options-${category.id}" placeholder="Не выбрано" aria-label="${escapeHtml(category.name)}" value="${selected ? escapeHtml(`${selected.name} — ${formatPrice(selected.price)}`) : ''}" autocomplete="off">
+          <datalist id="options-${category.id}">
             ${options}
-          </select>
+          </datalist>
         </label>`;
     })
     .join("");
 
-  root.querySelectorAll("input[data-search]").forEach((input) => {
+  root.querySelectorAll("input[data-category]").forEach((input) => {
     input.addEventListener("input", () => {
-      const select = root.querySelector(`select[data-category="${input.dataset.search}"]`);
-      const query = input.value.trim().toLocaleLowerCase("ru-RU");
-      for (const option of select.options) {
-        option.hidden = Boolean(option.value) && !option.textContent.toLocaleLowerCase("ru-RU").includes(query);
-      }
-    });
-  });
-
-  root.querySelectorAll("select").forEach((select) => {
-    select.addEventListener("change", () => {
-      if (select.value) state.selected[select.dataset.category] = select.value;
-      else delete state.selected[select.dataset.category];
+      const category = state.catalog.find((item) => item.id === input.dataset.category);
+      const component = category.components.find((item) => `${item.name} — ${formatPrice(item.price)}` === input.value);
+      if (component) state.selected[category.id] = component.id;
+      else delete state.selected[category.id];
       updateCheck();
     });
   });
