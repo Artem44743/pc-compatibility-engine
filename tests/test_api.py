@@ -14,7 +14,7 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 189
+    assert payload["count"] == 201
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -99,7 +99,7 @@ def test_catalog_marks_budget_components() -> None:
     ]
 
     assert response.status_code == 200
-    assert len(budget_components) == 25
+    assert len(budget_components) == 26
     assert any(component["id"] == "cpu-r5-4500" for component in budget_components)
 
 
@@ -160,14 +160,41 @@ def test_case_rejects_gpu_that_is_too_long() -> None:
     assert any("Видеокарта не помещается" in issue for issue in payload["issues"])
 
 
+def test_catalog_includes_expanded_case_selection() -> None:
+    response = client.get("/api/catalog")
+
+    assert response.status_code == 200
+    case_category = next(category for category in response.json()["categories"] if category["id"] == "case")
+    assert len(case_category["components"]) == 32
+    assert any(component["id"] == "case-corsair-4000d-airflow" for component in case_category["components"])
+
+
+def test_imported_configuration_has_no_generic_missing_spec_warning() -> None:
+    response = client.post(
+        "/api/check",
+        json={
+            "component_ids": ids_for(
+                "techfuel-cpu-r5-9600x",
+                "techfuel-mb-b650-tomahawk",
+                "techfuel-ram-ddr5-32gb-6000",
+                "techfuel-gpu-rtx-5060-ti-16gb",
+                "techfuel-psu-750w-gold",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    assert all("не указаны все характеристики" not in issue for issue in response.json()["issues"])
+
+
 
 def test_catalog_persists_changes(tmp_path, monkeypatch) -> None:
     import sqlite3
 
     database = tmp_path / "catalog.sqlite3"
     monkeypatch.setenv("PC_CATALOG_DB", str(database))
-    assert client.get("/api/catalog").json()["count"] == 189
+    assert client.get("/api/catalog").json()["count"] == 201
     with sqlite3.connect(database) as connection:
         connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i5-14600k",))
-    assert client.get("/api/catalog").json()["count"] == 188
+    assert client.get("/api/catalog").json()["count"] == 200
     assert client.post("/api/check", json={"component_ids": ["cpu-i5-14600k"]}).status_code == 400

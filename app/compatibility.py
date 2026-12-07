@@ -33,9 +33,6 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
     hdd = selected.get("hdd")
     case = selected.get("case")
 
-    if any(item.id.startswith('techfuel-') for item in selected.values()):
-        issues.append('У некоторых компонентов не указаны все характеристики. Проверьте совместимость и размеры на сайте производителя.')
-
     if cpu and motherboard and cpu.socket != motherboard.socket:
         issues.append(
             f"Сокет не совпадает: {cpu.name} использует {cpu.socket}, "

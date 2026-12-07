@@ -589,6 +589,157 @@ CATEGORY_LABELS: dict[Category, str] = {
 }
 
 
+# Дополнительные модели корпуса с характеристиками из карточек производителей.
+# Они добавляются отдельной миграцией, чтобы не требовать пересоздания SQLite-базы.
+CASE_EXPANSION = [
+    Component(
+        id="case-corsair-4000d-airflow",
+        name="Corsair 4000D Airflow",
+        category="case",
+        price=8499,
+        max_gpu_length_mm=360,
+        max_cooler_height_mm=170,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-nzxt-h5-flow",
+        name="NZXT H5 Flow",
+        category="case",
+        price=6999,
+        max_gpu_length_mm=365,
+        max_cooler_height_mm=165,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=1,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-fractal-north",
+        name="Fractal Design North",
+        category="case",
+        price=10999,
+        max_gpu_length_mm=355,
+        max_cooler_height_mm=170,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-lian-li-lancool-216",
+        name="Lian Li LANCOOL 216",
+        category="case",
+        price=11499,
+        max_gpu_length_mm=392,
+        max_cooler_height_mm=180,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-bequiet-pure-base-500dx",
+        name="Pure Base 500DX",
+        category="case",
+        price=8999,
+        max_gpu_length_mm=369,
+        max_cooler_height_mm=190,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=5,
+    ),
+    Component(
+        id="case-cooler-master-td500-mesh-v2",
+        name="Cooler Master TD500 Mesh V2",
+        category="case",
+        price=8499,
+        max_gpu_length_mm=410,
+        max_cooler_height_mm=165,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-montech-air-903-max",
+        name="Montech AIR 903 MAX",
+        category="case",
+        price=7499,
+        tier="budget",
+        max_gpu_length_mm=400,
+        max_cooler_height_mm=180,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-deepcool-ch560",
+        name="DeepCool CH560",
+        category="case",
+        price=8999,
+        max_gpu_length_mm=380,
+        max_cooler_height_mm=175,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-thermaltake-ceres-300",
+        name="Thermaltake Ceres 300 TG ARGB",
+        category="case",
+        price=8999,
+        max_gpu_length_mm=370,
+        max_cooler_height_mm=185,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-phanteks-eclipse-g360a",
+        name="Phanteks Eclipse G360A",
+        category="case",
+        price=7999,
+        max_gpu_length_mm=400,
+        max_cooler_height_mm=162,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-lian-li-o11-dynamic-evo",
+        name="Lian Li O11 Dynamic EVO",
+        category="case",
+        price=15999,
+        max_gpu_length_mm=426,
+        max_cooler_height_mm=167,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=3,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+    Component(
+        id="case-fractal-meshify-2-compact",
+        name="Fractal Design Meshify 2 Compact",
+        category="case",
+        price=10999,
+        max_gpu_length_mm=341,
+        max_cooler_height_mm=169,
+        supported_form_factors=["ATX", "Micro-ATX", "Mini-ITX"],
+        m2_slots=2,
+        drive_bays_35=2,
+        drive_bays_25=2,
+    ),
+]
+
+
 def database_path() -> Path:
     return Path(os.environ.get("PC_CATALOG_DB", Path(__file__).resolve().parent.parent / "data" / "local" / "catalog.sqlite3"))
 
@@ -623,6 +774,12 @@ def initialize_database() -> None:
                     )
                     connection.execute('INSERT OR IGNORE INTO components VALUES (?, ?, ?)', (component.id, component.category, component.model_dump_json()))
             connection.execute("INSERT INTO catalog_metadata VALUES ('techfuel_2026', '1')")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'case_expansion_2026'").fetchone() is None:
+            connection.executemany(
+                "INSERT OR IGNORE INTO components VALUES (?, ?, ?)",
+                [(item.id, item.category, item.model_dump_json()) for item in CASE_EXPANSION],
+            )
+            connection.execute("INSERT INTO catalog_metadata VALUES ('case_expansion_2026', '1')")
 
 
 def get_component(component_id: str) -> Component | None:
