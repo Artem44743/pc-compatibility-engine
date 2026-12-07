@@ -16,6 +16,11 @@
         <span class="status-dot"></span>
         <span>Каталог MVP</span>
       </div>
+      <div class="auth-controls">
+        <span id="user-status" class="auth-status">Гость</span>
+        <button id="login-button" class="text-button" type="button">Войти</button>
+        <button id="logout-button" class="text-button" type="button" hidden>Выйти</button>
+      </div>
     </header>
 
     <main class="page-shell">
@@ -74,7 +79,49 @@
         </aside>
       </div>
 
+      <section class="panel saved-panel" aria-labelledby="saved-title">
+        <div class="panel-heading saved-heading">
+          <div>
+            <p class="section-kicker">03 / МОИ СБОРКИ</p>
+            <h2 id="saved-title">Сохранённые конфигурации</h2>
+          </div>
+          <div class="save-controls">
+            <input id="build-name" type="text" maxlength="80" placeholder="Название сборки" disabled>
+            <button id="save-build-button" class="primary-button" type="button" disabled>Сохранить</button>
+          </div>
+        </div>
+        <p id="saved-login-note" class="saved-note">Войдите или зарегистрируйтесь, чтобы сохранять сборки.</p>
+        <p id="saved-feedback" class="saved-feedback" aria-live="polite"></p>
+        <div id="saved-table-wrap" class="saved-table-wrap" hidden>
+          <table class="saved-table">
+            <thead>
+              <tr><th>Сборка</th><th>Компоненты</th><th>Стоимость</th><th></th></tr>
+            </thead>
+            <tbody id="saved-builds-body"></tbody>
+          </table>
+        </div>
+      </section>
+
     </main>
-    <script src="/static/app.js?v=inline-search-4" defer></script>
+    <dialog id="auth-dialog" class="auth-dialog">
+      <form id="auth-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="section-kicker">АККАУНТ</p>
+            <h2 id="auth-title">Войти в аккаунт</h2>
+          </div>
+          <button class="dialog-close" type="button" onclick="this.closest('dialog').close()" aria-label="Закрыть">×</button>
+        </div>
+        <div class="auth-mode" role="tablist" aria-label="Режим авторизации">
+          <button id="auth-mode-login" class="auth-mode-button active" type="button">Вход</button>
+          <button id="auth-mode-register" class="auth-mode-button" type="button">Регистрация</button>
+        </div>
+        <label class="dialog-field">Email<input name="email" type="email" autocomplete="email" required></label>
+        <label class="dialog-field">Пароль<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+        <p id="auth-error" class="dialog-error" aria-live="polite"></p>
+        <button id="auth-submit" class="primary-button dialog-submit" type="submit">Войти</button>
+      </form>
+    </dialog>
+    <script src="/static/app.js?v=auth-builds-1" defer></script>
   </body>
 </html>

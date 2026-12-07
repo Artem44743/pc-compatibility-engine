@@ -1,9 +1,22 @@
 from pathlib import Path
+import re
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from .auth import (
+    SESSION_COOKIE,
+    SESSION_TTL_SECONDS,
+    authenticate_user,
+    create_session,
+    create_user,
+    delete_saved_build,
+    delete_session,
+    get_user_by_session,
+    list_saved_builds,
+    save_build,
+)
 from .catalog import CATEGORY_LABELS, Component, catalog_by_category, get_component
 from .compatibility import CheckResult, check_compatibility
 
@@ -16,6 +29,20 @@ class SelectionRequest(BaseModel):
     component_ids: list[str] = Field(default_factory=list, max_length=9)
 
 
+class AuthRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class BuildRequest(SelectionRequest):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class AuthUser(BaseModel):
+    id: int
+    email: str
+
+
 class CheckResponse(BaseModel):
     compatible: bool
     status: str
@@ -24,6 +51,35 @@ class CheckResponse(BaseModel):
     issues: list[str]
     total_price: int
     estimated_power: int
+
+
+def _set_session_cookie(response: Response, user_id: int) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        create_session(user_id),
+        max_age=SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+    )
+
+
+def _request_user(request: Request) -> dict | None:
+    return get_user_by_session(request.cookies.get(SESSION_COOKIE))
+
+
+def _require_user(request: Request) -> dict:
+    user = _request_user(request)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Требуется авторизация.")
+    return user
+
+
+def _validate_email(email: str) -> str:
+    email = email.strip().lower()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise HTTPException(status_code=422, detail="Введите корректный email.")
+    return email
 
 
 @app.get("/", include_in_schema=False)
@@ -52,12 +108,101 @@ def catalog() -> dict:
     }
 
 
+@app.post("/api/catalog/filter")
+def filtered_catalog(request: SelectionRequest) -> dict:
+    selected = resolve_selection(request)
+    current_issues = compatibility_issues_without_missing(selected)
+    categories = catalog_by_category()
+    filtered: dict[str, list[Component]] = {}
+    for category_id, components in categories.items():
+        context = dict(selected)
+        context.pop(category_id, None)
+        context_issues = compatibility_issues_without_missing(context)
+        filtered[category_id] = [
+            component
+            for component in components
+            if not (
+                compatibility_issues_without_missing({**context, category_id: component}) - context_issues
+            )
+        ]
+    return {
+        "categories": [
+            {"id": key, "name": CATEGORY_LABELS[key], "components": filtered[key]}
+            for key in CATEGORY_LABELS
+        ],
+        "count": sum(len(items) for items in filtered.values()),
+        "selected_issues": sorted(current_issues),
+    }
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request) -> dict:
+    return {"user": _request_user(request)}
+
+
+@app.post("/api/auth/register", response_model=AuthUser)
+def register(payload: AuthRequest, response: Response) -> AuthUser:
+    email = _validate_email(payload.email)
+    try:
+        user = create_user(email, payload.password)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    _set_session_cookie(response, user["id"])
+    return AuthUser(**user)
+
+
+@app.post("/api/auth/login", response_model=AuthUser)
+def login(payload: AuthRequest, response: Response) -> AuthUser:
+    email = _validate_email(payload.email)
+    user = authenticate_user(email, payload.password)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Неверный email или пароль.")
+    _set_session_cookie(response, user["id"])
+    return AuthUser(**user)
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response) -> dict[str, bool]:
+    delete_session(request.cookies.get(SESSION_COOKIE))
+    response.delete_cookie(SESSION_COOKIE)
+    return {"ok": True}
+
+
+@app.get("/api/saved-builds")
+def saved_builds(request: Request) -> list[dict]:
+    user = _require_user(request)
+    return list_saved_builds(user["id"])
+
+
+@app.post("/api/saved-builds")
+def create_saved_build(payload: BuildRequest, request: Request) -> dict:
+    user = _require_user(request)
+    if not payload.component_ids:
+        raise HTTPException(status_code=400, detail="Выберите хотя бы один компонент.")
+    selected = resolve_selection(payload)
+    result = check_compatibility(selected)
+    components = [
+        {"id": item.id, "category": category, "name": item.name, "price": item.price}
+        for category, item in selected.items()
+    ]
+    build_id = save_build(user["id"], payload.name.strip(), components)
+    return {"id": build_id, "name": payload.name.strip(), "total_price": result.total_price}
+
+
+@app.delete("/api/saved-builds/{build_id}")
+def remove_saved_build(build_id: int, request: Request) -> dict[str, bool]:
+    user = _require_user(request)
+    if not delete_saved_build(user["id"], build_id):
+        raise HTTPException(status_code=404, detail="Сборка не найдена.")
+    return {"ok": True}
+
+
 @app.post("/api/check", response_model=CheckResponse)
 def compatibility_check(request: SelectionRequest) -> CheckResponse:
     return CheckResponse(**check_selection(request).__dict__)
 
 
-def check_selection(request: SelectionRequest) -> CheckResult:
+def resolve_selection(request: SelectionRequest) -> dict[str, Component]:
     selected: dict[str, Component] = {}
     for component_id in request.component_ids:
         component = get_component(component_id)
@@ -69,5 +214,14 @@ def check_selection(request: SelectionRequest) -> CheckResult:
                 detail=f"Only one component per category is supported: {component.category}",
             )
         selected[component.category] = component
+    return selected
+
+
+def compatibility_issues_without_missing(selected: dict[str, Component]) -> set[str]:
+    return {issue for issue in check_compatibility(selected).issues if not issue.startswith("Выберите:")}
+
+
+def check_selection(request: SelectionRequest) -> CheckResult:
+    selected = resolve_selection(request)
     return check_compatibility(selected)
 

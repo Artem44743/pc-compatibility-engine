@@ -198,3 +198,62 @@ def test_catalog_persists_changes(tmp_path, monkeypatch) -> None:
         connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i5-14600k",))
     assert client.get("/api/catalog").json()["count"] == 200
     assert client.post("/api/check", json={"component_ids": ["cpu-i5-14600k"]}).status_code == 400
+
+
+def test_catalog_filter_keeps_only_compatible_motherboards() -> None:
+    response = client.post("/api/catalog/filter", json={"component_ids": ["cpu-i5-14600k"]})
+
+    assert response.status_code == 200
+    motherboard_category = next(
+        category for category in response.json()["categories"] if category["id"] == "motherboard"
+    )
+    motherboard_ids = {component["id"] for component in motherboard_category["components"]}
+    assert "mb-b760-plus" in motherboard_ids
+    assert "mb-b650-tomahawk" not in motherboard_ids
+
+
+def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("PC_CATALOG_DB", str(tmp_path / "catalog.sqlite3"))
+    with TestClient(app) as auth_client:
+        register = auth_client.post(
+            "/api/auth/register",
+            json={"email": "builder@example.com", "password": "strong-password"},
+        )
+        assert register.status_code == 200
+        assert register.json()["email"] == "builder@example.com"
+        assert auth_client.get("/api/auth/me").json()["user"]["email"] == "builder@example.com"
+
+        saved = auth_client.post(
+            "/api/saved-builds",
+            json={
+                "name": "Моя Intel-сборка",
+                "component_ids": [
+                    "cpu-i5-14600k",
+                    "mb-b760-plus",
+                    "ram-ddr5-32",
+                    "gpu-4070-super",
+                    "psu-rm750e",
+                ],
+            },
+        )
+        assert saved.status_code == 200
+
+        builds = auth_client.get("/api/saved-builds")
+        assert builds.status_code == 200
+        assert builds.json()[0]["name"] == "Моя Intel-сборка"
+        assert len(builds.json()[0]["items"]) == 5
+        assert builds.json()[0]["total_price"] > 0
+
+        deleted = auth_client.delete(f"/api/saved-builds/{builds.json()[0]['id']}")
+        assert deleted.status_code == 200
+        assert auth_client.get("/api/saved-builds").json() == []
+
+
+def test_saved_builds_require_authentication(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("PC_CATALOG_DB", str(tmp_path / "catalog.sqlite3"))
+
+    assert client.get("/api/saved-builds").status_code == 401
+    assert client.post(
+        "/api/saved-builds",
+        json={"name": "Без сессии", "component_ids": ["cpu-i5-14600k"]},
+    ).status_code == 401

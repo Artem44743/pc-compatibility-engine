@@ -750,6 +750,7 @@ def initialize_database() -> None:
     with sqlite3.connect(path, timeout=30) as connection:
         connection.execute("CREATE TABLE IF NOT EXISTS components (id TEXT PRIMARY KEY, category TEXT NOT NULL, data TEXT NOT NULL)")
         connection.execute("CREATE TABLE IF NOT EXISTS catalog_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("BEGIN IMMEDIATE")
         if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'seeded'").fetchone() is None:
             connection.executemany("INSERT OR IGNORE INTO components VALUES (?, ?, ?)", [(item.id, item.category, item.model_dump_json()) for item in SEED_COMPONENTS])
