@@ -50,7 +50,10 @@ function renderCatalog() {
     input.addEventListener("input", () => {
       const category = state.catalog.find((item) => item.id === input.dataset.category);
       const component = category.components.find((item) => `${item.name} — ${formatPrice(item.price)}` === input.value);
-      if (component) state.selected[category.id] = component.id;
+      if (component && state.selected[category.id] === component.id) {
+        delete state.selected[category.id];
+        input.value = "";
+      } else if (component) state.selected[category.id] = component.id;
       else delete state.selected[category.id];
       updateCheck();
     });
