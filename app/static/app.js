@@ -35,6 +35,18 @@ function restoreSelectionDraft() {
 }
 
 function specEntries(component) {
+  if (component.category === "cpu") {
+    const specs = [
+      ["Цена", component.price == null ? null : formatPrice(component.price)],
+      ["Сокет", component.socket], ["Тип памяти", component.memory_type],
+      ["TDP", component.tdp == null ? null : `${component.tdp} Вт`],
+      ["Ядер", component.cores], ["Потоков", component.threads],
+      ["Boost", component.boost == null ? null : `${component.boost} ГГц`],
+      ["Поддерживаемые чипсеты", component.supported_chipsets?.join(", ")],
+      ["Performance tier", component.performance_tier],
+    ];
+    return specs.map(([label, value]) => ({label, value: value ?? "—"}));
+  }
   const labels = {
     price: "Цена",
     socket: "Сокет",

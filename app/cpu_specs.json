@@ -1,0 +1,207 @@
+{
+  "Intel Core i5-14600K": {
+    "socket": "LGA1700",
+    "memory_type": "DDR4/DDR5",
+    "tdp": 181,
+    "cores": 14,
+    "threads": 20,
+    "boost": 5.3,
+    "supported_chipsets": [
+      "Z790",
+      "Z690",
+      "B760",
+      "B660",
+      "H770",
+      "H670"
+    ],
+    "performance_tier": "high"
+  },
+  "Intel Core i5-12400F": {
+    "socket": "LGA1700",
+    "memory_type": "DDR4/DDR5",
+    "tdp": 117,
+    "cores": 6,
+    "threads": 12,
+    "boost": 4.4,
+    "supported_chipsets": [
+      "Z790",
+      "Z690",
+      "B760",
+      "B660",
+      "H770",
+      "H670"
+    ],
+    "performance_tier": "mid"
+  },
+  "Intel Core i7-14700K": {
+    "socket": "LGA1700",
+    "memory_type": "DDR4/DDR5",
+    "tdp": 253,
+    "cores": 20,
+    "threads": 28,
+    "boost": 5.6,
+    "supported_chipsets": [
+      "Z790",
+      "Z690",
+      "B760",
+      "B660",
+      "H770",
+      "H670"
+    ],
+    "performance_tier": "high"
+  },
+  "AMD Ryzen 7 7800X3D": {
+    "socket": "AM5",
+    "memory_type": "DDR5",
+    "tdp": 120,
+    "cores": 8,
+    "threads": 16,
+    "boost": 5.0,
+    "supported_chipsets": [
+      "X670E",
+      "X670",
+      "B650E",
+      "B650",
+      "A620"
+    ],
+    "performance_tier": "high"
+  },
+  "AMD Ryzen 5 7600": {
+    "socket": "AM5",
+    "memory_type": "DDR5",
+    "tdp": 88,
+    "cores": 6,
+    "threads": 12,
+    "boost": 5.1,
+    "supported_chipsets": [
+      "X670E",
+      "X670",
+      "B650E",
+      "B650",
+      "A620"
+    ],
+    "performance_tier": "mid"
+  },
+  "AMD Ryzen 7 5800X": {
+    "socket": "AM4",
+    "memory_type": "DDR4",
+    "tdp": 105,
+    "cores": 8,
+    "threads": 16,
+    "boost": 4.7,
+    "supported_chipsets": [
+      "X570",
+      "B550",
+      "A520",
+      "X470",
+      "B450"
+    ],
+    "performance_tier": "mid"
+  },
+  "Intel Core i3-12100F": {
+    "socket": "LGA1700",
+    "memory_type": "DDR4/DDR5",
+    "tdp": 89,
+    "cores": 4,
+    "threads": 8,
+    "boost": 4.3,
+    "supported_chipsets": [
+      "Z790",
+      "Z690",
+      "B760",
+      "B660",
+      "H770",
+      "H670"
+    ],
+    "performance_tier": "low"
+  },
+  "Intel Core i3-10100F": {
+    "socket": "LGA1200",
+    "memory_type": "DDR4",
+    "tdp": 65,
+    "cores": 4,
+    "threads": 8,
+    "boost": 4.3,
+    "supported_chipsets": [
+      "Z590",
+      "Z490",
+      "B560",
+      "B460",
+      "H510",
+      "H410"
+    ],
+    "performance_tier": "low"
+  },
+  "AMD Ryzen 5 5500": {
+    "socket": "AM4",
+    "memory_type": "DDR4",
+    "tdp": 65,
+    "cores": 6,
+    "threads": 12,
+    "boost": 4.2,
+    "supported_chipsets": [
+      "X570",
+      "B550",
+      "A520",
+      "X470",
+      "B450"
+    ],
+    "performance_tier": "low"
+  },
+  "AMD Ryzen 5 4500": {
+    "socket": "AM4",
+    "memory_type": "DDR4",
+    "tdp": 65,
+    "cores": 6,
+    "threads": 12,
+    "boost": 4.1,
+    "supported_chipsets": [
+      "X570",
+      "B550",
+      "A520",
+      "X470",
+      "B450"
+    ],
+    "performance_tier": "low"
+  },
+  "AMD Ryzen 5 9600X": {
+    "socket": "AM5",
+    "memory_type": "DDR5",
+    "tdp": 65,
+    "cores": 6,
+    "threads": 12,
+    "boost": 5.4,
+    "supported_chipsets": [
+      "X870E",
+      "X870",
+      "B850",
+      "B840",
+      "X670E",
+      "X670",
+      "B650",
+      "A620",
+      "A620A"
+    ],
+    "performance_tier": "mid"
+  },
+  "AMD Ryzen 7 9700X": {
+    "socket": "AM5",
+    "memory_type": "DDR5",
+    "tdp": 65,
+    "cores": 8,
+    "threads": 16,
+    "boost": 5.5,
+    "supported_chipsets": [
+      "X870E",
+      "X870",
+      "B850",
+      "B840",
+      "X670E",
+      "X670",
+      "B650",
+      "A620",
+      "A620A"
+    ],
+    "performance_tier": "high"
+  }
+}

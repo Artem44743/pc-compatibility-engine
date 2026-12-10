@@ -341,3 +341,15 @@ def test_category_pages_cover_catalog_and_reject_unknown():
     for category in categories:
         assert client.get(f"/categories/{category['id']}").status_code == 200
     assert client.get("/categories/unknown").status_code == 404
+
+
+def test_cpu_specs_are_merged_by_name():
+    from app.catalog import CPU_SPECS
+    cpus = client.get("/api/processors").json()["components"]
+    for name, expected in CPU_SPECS.items():
+        matches = [cpu for cpu in cpus if cpu["name"] == name]
+        assert matches, name
+        for cpu in matches:
+            for key, value in expected.items():
+                assert cpu[key] == value, (name, key)
+    assert all(all(key in cpu for key in ("threads", "boost", "supported_chipsets", "performance_tier", "image")) for cpu in cpus)

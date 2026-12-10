@@ -35,6 +35,11 @@ class Component(BaseModel):
     drive_bays_25: int | None = None
     release_year: int | None = None
     cores: int | None = None
+    threads: int | None = None
+    boost: float | None = None
+    supported_chipsets: list[str] | None = None
+    performance_tier: str | None = None
+    image: str | None = None
     specifications: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -905,8 +910,19 @@ def get_component(component_id: str) -> Component | None:
     return clean_name(Component.model_validate_json(row[0])) if row else None
 
 
+CPU_SPECS = json.loads((Path(__file__).parent / "cpu_specs.json").read_text(encoding="utf-8"))
+
+
 def clean_name(component: Component) -> Component:
-    return component.model_copy(update={'name': component.name.replace('be quiet!', '').strip()})
+    name = component.name.replace("be quiet!", "").strip()
+    updates = {"name": name}
+    if component.category == "cpu":
+        specs = component.specifications
+        updates.update({"threads": specs.get("threads"), "boost": specs.get("boost_ghz"),
+                        "supported_chipsets": specs.get("supported_chipsets"),
+                        "performance_tier": specs.get("performance_tier")})
+        updates.update(CPU_SPECS.get(name, {}))
+    return component.model_copy(update=updates)
 
 
 def catalog_by_category() -> dict[Category, list[Component]]:
