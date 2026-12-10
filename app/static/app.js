@@ -1,4 +1,4 @@
-const state = { catalog: [], visibleIds: null, selected: {}, user: null, authMode: "login", savedBuilds: [], authVersion: 0 };
+const state = { activeId: null, catalog: [], visibleIds: null, selected: {}, user: null, authMode: "login", savedBuilds: [], authVersion: 0 };
 
 const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"];
 const componentPageId = location.pathname.startsWith("/components/")
@@ -168,9 +168,22 @@ function renderCategoryPage(category) {
     <section class="processor-page-heading"><a class="back-link" href="/">← Вернуться к сборке</a><h1>${escapeHtml(category.name)}</h1></section>
     <section class="panel processor-panel"><div class="panel-heading"><h2>Все модели</h2><span class="list-count">${category.components.length}</span></div>
     <div class="component-cards">${category.components.map(component => `
-      <details class="component-card"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
+      <details class="component-card" data-accordion-id="${escapeHtml(component.id)}"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
       ${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("")}</div></section>`;
 }
+
+document.addEventListener("toggle", (event) => {
+  const card = event.target;
+  if (!card.matches?.("details[data-accordion-id]")) return;
+  if (card.open) {
+    state.activeId = card.dataset.accordionId;
+    document.querySelectorAll("details[data-accordion-id][open]").forEach(other => {
+      if (other !== card) other.open = false;
+    });
+  } else if (state.activeId === card.dataset.accordionId) {
+    state.activeId = null;
+  }
+}, true);
 
 function renderCatalog() {
   document.querySelector("#catalog").innerHTML = state.catalog.map(category => {
