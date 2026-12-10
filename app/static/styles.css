@@ -154,3 +154,9 @@ select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft)
 @media (max-width: 850px) { .intro { display: block; } .intro-note { margin-top: 24px; } .workspace { grid-template-columns: 1fr; } .result-panel { position: static; } }
 @media (max-width: 850px) { .component-page-layout { grid-template-columns: 1fr; } .component-detail-card { position: static; } }
 @media (max-width: 560px) { .topbar { height: auto; min-height: 70px; padding: 14px 18px; flex-wrap: wrap; gap: 10px; } .topbar-meta { display: none; } .topbar-nav { order: 3; width: 100%; margin-left: 0; } .nav-tab { width: 100%; text-align: center; } .auth-controls { margin-left: auto; } .page-shell { padding: 38px 16px 56px; } h1 { font-size: 40px; } .selector-panel, .result-panel, .saved-panel, .processor-panel { padding: 20px; } .catalog-list, .component-cards { grid-template-columns: 1fr; } .saved-heading { display: block; } .save-controls { margin-top: 18px; } .save-controls input { flex: 1; min-width: 0; width: auto; } .account-menu { right: -4px; } .component-detail-card { padding: 20px; } }
+
+.slot-link { display: block; text-decoration: none; color: inherit; }
+.slot-value { display: block; padding: 12px; border: 1px solid #596276; border-radius: 8px; margin-top: 8px; }
+details.component-card { display: block; }
+details.component-card summary { cursor: pointer; }
+details.component-card button { margin-top: 16px; }

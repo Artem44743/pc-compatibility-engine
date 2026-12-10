@@ -99,6 +99,13 @@ def component_page(component_id: str) -> FileResponse:
     return FileResponse(BASE_DIR / "templates" / "index.html")
 
 
+@app.get("/categories/{category_id}", include_in_schema=False)
+def category_page(category_id: str) -> FileResponse:
+    if category_id not in CATEGORY_LABELS:
+        raise HTTPException(status_code=404, detail="Категория не найдена.")
+    return FileResponse(BASE_DIR / "templates" / "index.html")
+
+
 @app.get("/processors", include_in_schema=False)
 def processors_page() -> FileResponse:
     return FileResponse(BASE_DIR / "templates" / "index.html")

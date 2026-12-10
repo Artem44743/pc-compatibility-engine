@@ -253,7 +253,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "processor-tab-1" in response.text
+    assert "category-selection-2" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
@@ -334,3 +334,10 @@ def test_existing_auth_database_gets_display_name_migration(tmp_path, monkeypatc
         legacy_name = connection.execute("SELECT display_name FROM users").fetchone()[0]
     assert "display_name" in columns
     assert legacy_name == ""
+
+
+def test_category_pages_cover_catalog_and_reject_unknown():
+    categories = client.get("/api/catalog").json()["categories"]
+    for category in categories:
+        assert client.get(f"/categories/{category['id']}").status_code == 200
+    assert client.get("/categories/unknown").status_code == 404

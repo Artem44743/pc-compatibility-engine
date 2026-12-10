@@ -5,7 +5,8 @@ const componentPageId = location.pathname.startsWith("/components/")
   ? decodeURIComponent(location.pathname.slice("/components/".length))
   : null;
 const processorPage = location.pathname === "/processors";
-const builderPage = !componentPageId && !processorPage;
+const categoryPageId = location.pathname.startsWith("/categories/") ? decodeURIComponent(location.pathname.slice(12)) : (processorPage ? "cpu" : null);
+const builderPage = !componentPageId && !categoryPageId;
 
 function formatPrice(value) {
   return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
@@ -21,12 +22,12 @@ function escapeHtml(value) {
 }
 
 function saveSelectionDraft() {
-  sessionStorage.setItem("pc-selection-draft", JSON.stringify(state.selected));
+  localStorage.setItem("pc-selection-draft", JSON.stringify(state.selected));
 }
 
 function restoreSelectionDraft() {
   try {
-    const draft = JSON.parse(sessionStorage.getItem("pc-selection-draft") || "{}");
+    const draft = JSON.parse(localStorage.getItem("pc-selection-draft") || "{}");
     if (draft && typeof draft === "object") state.selected = draft;
   } catch {
     state.selected = {};
@@ -150,59 +151,20 @@ function renderProcessorPage(data) {
     </section>`;
 }
 
-function renderCatalog() {
-  const root = document.querySelector("#catalog");
-  root.innerHTML = state.catalog
-    .map((category) => {
-      const selectedId = state.selected[category.id] || "";
-      const selected = category.components.find((component) => component.id === selectedId);
-      let components = state.visibleIds?.[category.id]
-        ? category.components.filter((component) => state.visibleIds[category.id].includes(component.id))
-        : category.components;
-      if (selected && !components.some((component) => component.id === selected.id)) components = [selected, ...components];
-      const options = components
-        .map(
-          (component) =>
-            `<option value="${escapeHtml(component.name)} — ${formatPrice(component.price)}"></option>`,
-        )
-        .join("");
-      return `
-        <label class="component-field">
-          <span class="field-label"><span>${escapeHtml(category.name)}</span><small>${category.id.toUpperCase()}</small></span>
-          <input type="text" data-category="${category.id}" list="options-${category.id}" placeholder="Не выбрано" aria-label="${escapeHtml(category.name)}" value="${selected ? escapeHtml(`${selected.name} — ${formatPrice(selected.price)}`) : ''}" autocomplete="off">
-          <datalist id="options-${category.id}">
-            ${options}
-          </datalist>
-        </label>`;
-    })
-    .join("");
+function renderCategoryPage(category) {
+  document.querySelector("#app-main").innerHTML = `
+    <section class="processor-page-heading"><a class="back-link" href="/">← Вернуться к сборке</a><h1>${escapeHtml(category.name)}</h1></section>
+    <section class="panel processor-panel"><div class="panel-heading"><h2>Все модели</h2><span class="list-count">${category.components.length}</span></div>
+    <div class="component-cards">${category.components.map(component => `
+      <details class="component-card"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
+      ${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("")}</div></section>`;
+}
 
-  root.querySelectorAll("input[data-category]").forEach((input) => {
-    input.addEventListener("focus", () => {
-      if (state.selected[input.dataset.category]) input.value = "";
-    });
-    input.addEventListener("blur", () => {
-      const category = state.catalog.find((item) => item.id === input.dataset.category);
-      const selected = category.components.find((item) => item.id === state.selected[category.id]);
-      if (selected && !input.value) input.value = `${selected.name} — ${formatPrice(selected.price)}`;
-    });
-    input.addEventListener("input", async () => {
-      const category = state.catalog.find((item) => item.id === input.dataset.category);
-      const component = category.components.find((item) => `${item.name} — ${formatPrice(item.price)}` === input.value);
-      if (component && state.selected[category.id] === component.id) {
-        delete state.selected[category.id];
-        input.value = "";
-      } else if (component) state.selected[category.id] = component.id;
-      else delete state.selected[category.id];
-      saveSelectionDraft();
-      await updateCheck();
-      if (component) {
-        window.location.href = `/components/${encodeURIComponent(component.id)}`;
-      } else {
-        await refreshCompatibleOptions();
-      }
-    });
-  });
+function renderCatalog() {
+  document.querySelector("#catalog").innerHTML = state.catalog.map(category => {
+    const selected = category.components.find(component => component.id === state.selected[category.id]);
+    return `<a class="component-field slot-link" href="/categories/${encodeURIComponent(category.id)}"><span class="field-label"><span>${escapeHtml(category.name)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><span class="slot-value">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</span></a>`;
+  }).join("");
 }
 
 async function refreshCompatibleOptions() {
@@ -334,10 +296,13 @@ async function updateCheck() {
 }
 
 async function loadCatalog() {
-  if (processorPage) {
-    const response = await fetch("/api/processors");
-    if (!response.ok) throw new Error("Processors not found");
-    renderProcessorPage(await response.json());
+  if (categoryPageId) {
+    const response = await fetch("/api/catalog");
+    if (!response.ok) throw new Error("Catalog unavailable");
+    const data = await response.json();
+    const category = data.categories.find(item => item.id === categoryPageId);
+    if (!category) throw new Error("Category not found");
+    renderCategoryPage(category);
     return;
   }
   if (componentPageId) {
@@ -462,12 +427,11 @@ renderAuth();
 renderAuthMode();
 if (builderPage) restoreSelectionDraft();
 document.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-select-processor]");
+  const button = event.target.closest("[data-select-component]");
   if (!button) return;
-  let draft = {};
-  try { draft = JSON.parse(sessionStorage.getItem("pc-selection-draft") || "{}"); } catch { draft = {}; }
-  draft.cpu = button.dataset.selectProcessor;
-  sessionStorage.setItem("pc-selection-draft", JSON.stringify(draft));
+  restoreSelectionDraft();
+  state.selected[button.dataset.categoryId] = button.dataset.selectComponent;
+  saveSelectionDraft();
   window.location.href = "/";
 });
 Promise.all([loadCatalog(), loadSession()]).catch(() => {
