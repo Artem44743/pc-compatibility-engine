@@ -163,10 +163,11 @@ function renderProcessorPage(data) {
     </section>`;
 }
 
-function renderCategoryPage(category) {
+function renderCategoryPage(category, total = category.components.length, filters = []) {
   document.querySelector("#app-main").innerHTML = `
     <section class="processor-page-heading"><a class="back-link" href="/">← Вернуться к сборке</a><h1>${escapeHtml(category.name)}</h1></section>
     <section class="panel processor-panel"><div class="panel-heading"><h2>Все модели</h2><span class="list-count">${category.components.length}</span></div>
+    <p class="muted">Показано ${category.components.length} из ${total}. ${filters.length ? `Учитывается: ${escapeHtml(filters.join(", "))}.` : "Ограничений по выбранным компонентам нет."}</p>
     <div class="component-cards">${category.components.map(component => `
       <details class="component-card" data-accordion-id="${escapeHtml(component.id)}"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
       ${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("")}</div></section>`;
@@ -338,7 +339,11 @@ async function loadCatalog() {
     const data = await response.json();
     const category = data.categories.find(item => item.id === categoryPageId);
     if (!category) throw new Error("Category not found");
-    renderCategoryPage(category);
+    restoreSelectionDraft();
+    const filtered = await window.filterCompatibleComponents(category.id, state.selected);
+    const selected = data.categories.flatMap(item => item.components).filter(item => item.category !== category.id && state.selected[item.category] === item.id);
+    const names = {cpu: "процессор", motherboard: "материнская плата", memory: "память", gpu: "видеокарта", psu: "блок питания", cooler: "охлаждение", storage: "SSD", hdd: "HDD", case: "корпус"};
+    renderCategoryPage(filtered, category.components.length, selected.map(item => `${names[item.category]}: ${item.name}${item.socket ? ` (${item.socket})` : ""}`));
     return;
   }
   if (componentPageId) {

@@ -253,7 +253,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "category-selection-2" in response.text
+    assert "category-selection-3" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
@@ -353,3 +353,19 @@ def test_cpu_specs_are_merged_by_name():
             for key, value in expected.items():
                 assert cpu[key] == value, (name, key)
     assert all(all(key in cpu for key in ("threads", "boost", "supported_chipsets", "performance_tier", "image")) for cpu in cpus)
+
+
+def test_filter_chain_and_removal():
+    def filtered(ids, category):
+        response = client.post("/api/catalog/filter", json={"component_ids": ids})
+        assert response.status_code == 200
+        return next(c["components"] for c in response.json()["categories"] if c["id"] == category)
+
+    boards = filtered(["cpu-r5-7600"], "motherboard")
+    assert boards and all(not board["socket"] or board["socket"] == "AM5" for board in boards)
+    memory = filtered(["cpu-r5-7600", "mb-x670-p"], "memory")
+    assert memory and all(not ram["memory_type"] or ram["memory_type"] == "DDR5" for ram in memory)
+    boards_after_removal = filtered([], "motherboard")
+    assert any(board["socket"] == "LGA1700" for board in boards_after_removal)
+    psus = filtered(["cpu-i7-14700k"], "psu")
+    assert all(not psu["wattage"] or psu["wattage"] >= round((253 + 150) * 1.2) for psu in psus)

@@ -33,19 +33,19 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
     hdd = selected.get("hdd")
     case = selected.get("case")
 
-    if cpu and motherboard and cpu.socket != motherboard.socket:
+    if cpu and motherboard and cpu.socket and motherboard.socket and cpu.socket != motherboard.socket:
         issues.append(
             f"Сокет не совпадает: {cpu.name} использует {cpu.socket}, "
             f"а плата рассчитана на {motherboard.socket}."
         )
 
-    if motherboard and memory and motherboard.memory_type != memory.memory_type:
+    if motherboard and memory and motherboard.memory_type and memory.memory_type and motherboard.memory_type != memory.memory_type:
         issues.append(
             f"Тип памяти не совпадает: плата поддерживает {motherboard.memory_type}, "
             f"а выбран модуль {memory.memory_type}."
         )
 
-    if cooler and cpu and cpu.socket not in cooler.supported_sockets:
+    if cooler and cpu and cpu.socket and cooler.supported_sockets and cpu.socket not in cooler.supported_sockets:
         issues.append(
             f"Кулер не поддерживает сокет процессора: выбран {cooler.name}, "
             f"а процессор использует {cpu.socket}."
@@ -57,7 +57,7 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
             f"а процессор имеет TDP {cpu.tdp} Вт."
         )
 
-    if case and motherboard and motherboard.form_factor not in case.supported_form_factors:
+    if case and motherboard and motherboard.form_factor and case.supported_form_factors and motherboard.form_factor not in case.supported_form_factors:
         issues.append(
             f"Корпус не поддерживает форм-фактор платы: {case.name} рассчитан на "
             f"{', '.join(case.supported_form_factors)}."
@@ -78,10 +78,10 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
     if case and storage:
         if storage.storage_kind == "M.2" and case.m2_slots == 0:
             issues.append(f"В корпусе {case.name} не предусмотрены места для M.2-накопителей.")
-        if storage.storage_kind == "2.5 SATA" and (case.drive_bays_25 or 0) < 1:
+        if storage.storage_kind == "2.5 SATA" and case.drive_bays_25 is not None and case.drive_bays_25 < 1:
             issues.append(f"В корпусе {case.name} нет свободного отсека для 2.5-дюймового SSD.")
 
-    if case and hdd and (case.drive_bays_35 or 0) < 1:
+    if case and hdd and case.drive_bays_35 is not None and case.drive_bays_35 < 1:
         issues.append(f"В корпусе {case.name} нет свободного 3.5-дюймового отсека для HDD.")
 
     estimated_power = sum(item.tdp or 0 for item in (cpu, gpu) if item) + 150
