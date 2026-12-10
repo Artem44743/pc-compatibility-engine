@@ -160,3 +160,7 @@ select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft)
 details.component-card { display: block; }
 details.component-card summary { cursor: pointer; }
 details.component-card button { margin-top: 16px; }
+
+.slot-wrapper { position: relative; }
+.slot-wrapper:has(.remove-component) .slot-value { padding-right: 42px; }
+.remove-component { position: absolute; right: 8px; bottom: 8px; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 24px; line-height: 1; }

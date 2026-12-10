@@ -188,9 +188,20 @@ document.addEventListener("toggle", (event) => {
 function renderCatalog() {
   document.querySelector("#catalog").innerHTML = state.catalog.map(category => {
     const selected = category.components.find(component => component.id === state.selected[category.id]);
-    return `<a class="component-field slot-link" href="/categories/${encodeURIComponent(category.id)}"><span class="field-label"><span>${escapeHtml(category.name)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><span class="slot-value">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</span></a>`;
+    return `<div class="component-field slot-wrapper"><a class="slot-link" href="/categories/${encodeURIComponent(category.id)}"><span class="field-label"><span>${escapeHtml(category.name)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><span class="slot-value">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</span></a>${selected ? `<button type="button" class="remove-component" data-remove-category="${escapeHtml(category.id)}" aria-label="Удалить ${escapeHtml(category.name)}">×</button>` : ""}</div>`;
   }).join("");
 }
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-remove-category]");
+  if (!button) return;
+  delete state.selected[button.dataset.removeCategory];
+  state.visibleIds = null;
+  saveSelectionDraft();
+  renderCatalog();
+  await updateCheck();
+  await refreshCompatibleOptions();
+});
 
 async function refreshCompatibleOptions() {
   const response = await fetch("/api/catalog/filter", {
