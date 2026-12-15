@@ -919,17 +919,21 @@ def initialize_database() -> None:
                     connection.execute("INSERT OR IGNORE INTO components VALUES (?, ?, ?)",
                                        (variant.id, variant.category, variant.model_dump_json()))
             connection.execute("INSERT INTO catalog_metadata VALUES ('demo_variants_2026', '1')")
-        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'training_models_2026'").fetchone() is None:
-            for category in CATEGORY_LABELS:
-                rows = connection.execute("SELECT data FROM components WHERE category = ? AND id NOT LIKE 'demo-%' ORDER BY rowid", (category,)).fetchall()
-                sources = [Component.model_validate_json(row[0]) for row in rows]
-                if not sources:
-                    continue
-                for index in range(90):
-                    source = sources[index % len(sources)]
-                    item = source.model_copy(update={"id": f"training-{category}-{index + 1:03}", "name": f"Учебная модель {category.upper()}-{index + 1:03}", "image": None})
-                    connection.execute("INSERT OR IGNORE INTO components VALUES (?, ?, ?)", (item.id, item.category, item.model_dump_json()))
-            connection.execute("INSERT INTO catalog_metadata VALUES ('training_models_2026', '1')")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'real_parts_2026'").fetchone() is None:
+            data = json.loads((Path(__file__).parent / "real_parts.json").read_text(encoding="utf-8"))
+            seen = set()
+            for (raw,) in connection.execute("SELECT data FROM components WHERE id NOT LIKE 'demo-%' AND id NOT LIKE 'training-%'"):
+                existing = clean_name(Component.model_validate_json(raw))
+                seen.add((existing.category, existing.name.casefold()))
+            for rows in data.values():
+                for row in rows:
+                    component = Component.model_validate(row)
+                    key = (component.category, clean_name(component).name.casefold())
+                    if key in seen:
+                        continue
+                    connection.execute("INSERT OR IGNORE INTO components VALUES (?, ?, ?)", (component.id, component.category, component.model_dump_json()))
+                    seen.add(key)
+            connection.execute("INSERT INTO catalog_metadata VALUES ('real_parts_2026', '1')")
 
 
 def get_component(component_id: str) -> Component | None:
@@ -967,7 +971,7 @@ def catalog_by_category() -> dict[Category, list[Component]]:
     seen: set[tuple[str, str]] = set()
     for row in rows:
         component = clean_name(Component.model_validate_json(row[0]))
-        if component.id.startswith("demo-"):
+        if component.id.startswith(("demo-", "training-")):
             continue
         key = (component.category, component.name.casefold())
         if key in seen:

@@ -17,7 +17,8 @@ def test_catalog_contains_mvp_categories() -> None:
     assert payload["count"] >= 1000
     assert payload["count"] == sum(len(category["components"]) for category in payload["categories"])
     assert all(len({c["name"].casefold() for c in category["components"]}) == len(category["components"]) for category in payload["categories"])
-    assert all(sum(c["id"].startswith("training-") for c in category["components"]) == 90 for category in payload["categories"])
+    assert all(not c["id"].startswith(("training-", "demo-")) for category in payload["categories"] for c in category["components"])
+    assert all(any(c["id"].startswith("pcparts-") for c in category["components"]) for category in payload["categories"])
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -29,6 +30,19 @@ def test_catalog_contains_mvp_categories() -> None:
         "hdd",
         "case",
     ]
+
+
+def test_real_catalog_migration_is_idempotent_and_hides_old_training(tmp_path, monkeypatch) -> None:
+    import sqlite3
+    from app.catalog import database_path
+
+    monkeypatch.setenv("PC_CATALOG_DB", str(tmp_path / "catalog.sqlite3"))
+    first = client.get("/api/catalog").json()
+    second = client.get("/api/catalog").json()
+    assert first["count"] == second["count"]
+    with sqlite3.connect(database_path()) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM components WHERE id LIKE 'training-%'").fetchone()[0] == 0
+    assert any(item["id"].startswith("pcparts-cpu-") for item in first["categories"][0]["components"])
 
 
 def test_compatible_configuration() -> None:
@@ -258,7 +272,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "independent-comparison-1" in response.text
+    assert "real-parts-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:

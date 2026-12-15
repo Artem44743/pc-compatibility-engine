@@ -83,7 +83,7 @@ function saveSelectionDraft() {
 function restoreSelectionDraft() {
   try {
     const draft = JSON.parse(localStorage.getItem("pc-selection-draft") || "{}");
-    if (draft && typeof draft === "object") state.selected = draft;
+    if (draft && typeof draft === "object") state.selected = Object.fromEntries(Object.entries(draft).filter(([, id]) => typeof id === "string" && !id.startsWith("training-") && !id.startsWith("demo-")));
   } catch {
     state.selected = {};
   }
@@ -401,7 +401,7 @@ function renderSavedBuilds() {
       (build) => `
         <tr>
           <td><strong>${escapeHtml(build.name)}</strong><small>${formatSavedDate(build.created_at)}</small></td>
-          <td>${build.items.map((item) => `<div class="saved-component"><span>${escapeHtml(cleanDisplayName(item.name))}</span><strong>${formatPrice(item.price)}</strong></div>`).join("")}</td>
+          <td>${build.items.map((item) => `<div class="saved-component"><span>${escapeHtml(item.id?.startsWith("training-") || item.id?.startsWith("demo-") ? "Компонент больше недоступен" : cleanDisplayName(item.name))}</span><strong>${formatPrice(item.price)}</strong></div>`).join("")}</td>
           <td><strong>${formatPrice(build.total_price)}</strong></td>
           <td><button class="table-action" type="button" data-delete-build="${build.id}">Удалить</button></td>
         </tr>`
