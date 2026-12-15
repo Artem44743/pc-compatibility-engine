@@ -333,7 +333,9 @@ async function setupComparison() {
     const l = new Map(specEntries(left).map(entry => [entry.label, entry.value]));
     const r = new Map(specEntries(right).map(entry => [entry.label, entry.value]));
     const keys = [...new Set([...l.keys(), ...r.keys()])];
-    output.innerHTML = `<table class="saved-table"><thead><tr><th>Характеристика</th><th>${escapeHtml(left.name)}</th><th>${escapeHtml(right.name)}</th></tr></thead><tbody>${keys.map(key => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(l.get(key) ?? "—")}</td><td>${escapeHtml(r.get(key) ?? "—")}</td></tr>`).join("")}</tbody></table>`;
+    const comparison = window.comparePerformance(left, right);
+    const performance = comparison ? (comparison.unavailable ? '<tr><th>Оценка производительности</th><td colspan="2">Недостаточно сопоставимых данных для расчёта.</td></tr>' : `<tr><th>Разница показателей</th><td colspan="2">${comparison.winner ? `${escapeHtml(comparison.winner === 1 ? left.name : right.name)}: показатель выше на ${comparison.difference} %` : "Показатели равны"}<small>${escapeHtml(comparison.method)}</small></td></tr>`) : "";
+    output.innerHTML = `<table class="saved-table"><thead><tr><th>Характеристика</th><th>${escapeHtml(left.name)}</th><th>${escapeHtml(right.name)}</th></tr></thead><tbody>${keys.map(key => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(l.get(key) ?? "—")}</td><td>${escapeHtml(r.get(key) ?? "—")}</td></tr>`).join("")}${performance}</tbody></table>`;
     if (!dialog.open) dialog.showModal();
   }
   categorySelect.addEventListener("change", () => { draft = {category: categorySelect.value}; sessionStorage.setItem("pc-comparison", JSON.stringify(draft)); refresh(); });
@@ -551,7 +553,9 @@ const adminFields = {
 };
 function renderAdminFields(item = {}) {
   const category = document.querySelector("#admin-category").value;
-  document.querySelector("#admin-fields").innerHTML = (adminFields[category] || []).map(([key, label, type]) => { const value = filterValue(item, key); return `<label>${escapeHtml(label)}<input data-admin-field="${key}" type="${type}" ${type === "number" ? 'min="0" step="any"' : ""} value="${escapeHtml(Array.isArray(value) ? value.join(", ") : value ?? "")}"></label>`; }).join("");
+  const fields = [...(adminFields[category] || [])];
+  if (["cpu", "gpu"].includes(category)) fields.push(["specifications.benchmark_name", "Название теста", "text"], ["specifications.benchmark_score", "Результат теста", "number"]);
+  document.querySelector("#admin-fields").innerHTML = fields.map(([key, label, type]) => { const value = filterValue(item, key); return `<label>${escapeHtml(label)}<input data-admin-field="${key}" type="${type}" ${type === "number" ? 'min="0" step="any"' : ""} value="${escapeHtml(Array.isArray(value) ? value.join(", ") : value ?? "")}"></label>`; }).join("");
 }
 document.querySelector("#admin-button").addEventListener("click", async () => {
   const response = await fetch("/api/catalog");
