@@ -14,7 +14,9 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 201
+    assert payload["count"] >= 1000
+    assert payload["count"] == sum(len(category["components"]) for category in payload["categories"])
+    assert all(sum(c["id"].startswith("demo-") for c in category["components"]) == 100 for category in payload["categories"])
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -99,7 +101,7 @@ def test_catalog_marks_budget_components() -> None:
     ]
 
     assert response.status_code == 200
-    assert len(budget_components) == 26
+    assert len(budget_components) >= 26
     assert any(component["id"] == "cpu-r5-4500" for component in budget_components)
 
 
@@ -165,7 +167,7 @@ def test_catalog_includes_expanded_case_selection() -> None:
 
     assert response.status_code == 200
     case_category = next(category for category in response.json()["categories"] if category["id"] == "case")
-    assert len(case_category["components"]) == 32
+    assert len(case_category["components"]) >= 132
     assert any(component["id"] == "case-corsair-4000d-airflow" for component in case_category["components"])
 
 
@@ -193,10 +195,11 @@ def test_catalog_persists_changes(tmp_path, monkeypatch) -> None:
 
     database = tmp_path / "catalog.sqlite3"
     monkeypatch.setenv("PC_CATALOG_DB", str(database))
-    assert client.get("/api/catalog").json()["count"] == 201
+    initial_count = client.get("/api/catalog").json()["count"]
+    assert initial_count >= 1000
     with sqlite3.connect(database) as connection:
         connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i5-14600k",))
-    assert client.get("/api/catalog").json()["count"] == 200
+    assert client.get("/api/catalog").json()["count"] == initial_count - 1
     assert client.post("/api/check", json={"component_ids": ["cpu-i5-14600k"]}).status_code == 400
 
 
@@ -253,7 +256,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "category-selection-3" in response.text
+    assert "catalog-expansion-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:

@@ -401,12 +401,7 @@ document.querySelector("#auth-form").addEventListener("submit", async (event) =>
     setAuthMessage(data.detail || "Не удалось выполнить вход.");
     return;
   }
-  state.user = data;
-  state.savedBuilds = [];
-  document.querySelector("#auth-dialog").close();
-  event.currentTarget.reset();
-  renderAuth();
-  await loadSavedBuilds();
+  window.location.reload();
 });
 
 document.querySelector("#logout-button").addEventListener("click", async () => {

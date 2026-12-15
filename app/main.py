@@ -22,7 +22,7 @@ from .compatibility import CheckResult, check_compatibility
 
 BASE_DIR = Path(__file__).resolve().parent
 
-app = FastAPI(title="PC Compatibility Engine", version="0.1.0")
+app = FastAPI(title="Конфигуратор ПК", version="0.1.0")
 
 
 class SelectionRequest(BaseModel):

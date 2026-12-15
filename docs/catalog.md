@@ -18,3 +18,7 @@
 - [Phanteks Eclipse G360A](https://phanteks.com/product/eclipse-g360a/)
 - [Lian Li O11 Dynamic EVO](https://lian-li.com/product/o11-dynamic-evo/)
 - [Fractal Design Meshify 2 Compact](https://www.fractal-design.com/products/cases/meshify/meshify-2-compact/)
+
+## Демонстрационные варианты
+
+Миграция `demo_variants_2026` добавляет по 100 явно обозначенных демо-вариантов в каждую категорию, копируя характеристики и цену исходных записей. Это синтетические записи для демонстрации интерфейса, а не реальные товары или подтверждённые цены. Миграция выполняется один раз и не удаляет существующие компоненты.
