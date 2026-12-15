@@ -257,6 +257,10 @@ document.addEventListener("toggle", (event) => {
 }, true);
 
 function renderCatalog() {
+  if (window.renderReactCatalog) {
+    window.renderReactCatalog(state.catalog, state.selected);
+    return;
+  }
   document.querySelector("#catalog").innerHTML = state.catalog.map(category => {
     const board = state.catalog.find(item => item.id === "motherboard")?.components.find(item => item.id === state.selected.motherboard);
     const count = category.id === "memory" ? Math.max(Number.isInteger(board?.specifications?.ram_slots) ? Math.min(16, board.specifications.ram_slots) : 1, ...Object.keys(state.selected).filter(key => /^memory_\d+$/.test(key)).map(key => Number(key.slice(7)) + 1), 1) : 1;

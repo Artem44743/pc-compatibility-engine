@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import ComponentSelector from './ComponentSelector.jsx';
 import template from '../../app/templates/index.html?raw';
 
 // The existing interface is mounted as a transitional unit while its screens
@@ -23,6 +24,10 @@ function loadScript(src) {
 
 import { flushSync } from 'react-dom';
 flushSync(() => createRoot(document.getElementById('root')).render(<App />));
+const selectorRoot = createRoot(document.getElementById('catalog'));
+window.renderReactCatalog = (catalog, selected) => {
+  selectorRoot.render(<ComponentSelector catalog={catalog} selected={selected} />);
+};
 loadScript('/static/utils/compatibility.js')
   .then(() => loadScript('/static/utils/performance.js'))
   .then(() => loadScript('/static/app.js'))
