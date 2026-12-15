@@ -953,7 +953,14 @@ def catalog_by_category() -> dict[Category, list[Component]]:
     with sqlite3.connect(database_path()) as connection:
         rows = connection.execute("SELECT data FROM components ORDER BY rowid").fetchall()
     result = {category: [] for category in CATEGORY_LABELS}
+    seen: set[tuple[str, str]] = set()
     for row in rows:
         component = clean_name(Component.model_validate_json(row[0]))
+        if component.id.startswith("demo-"):
+            continue
+        key = (component.category, component.name.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
         result[component.category].append(component)
     return result

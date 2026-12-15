@@ -1,23 +1,22 @@
 from pathlib import Path
 import re
+import sqlite3
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .auth import (
-    SESSION_COOKIE,
-    SESSION_TTL_SECONDS,
     authenticate_user,
-    create_session,
     create_user,
     delete_saved_build,
     delete_session,
-    get_user_by_session,
     list_saved_builds,
     save_build,
+    issue_access_token,
+    verify_access_token,
 )
-from .catalog import CATEGORY_LABELS, Component, catalog_by_category, get_component
+from .catalog import CATEGORY_LABELS, Component, catalog_by_category, get_component, database_path, initialize_database, clean_name
 from .compatibility import CheckResult, check_compatibility
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -46,6 +45,8 @@ class AuthUser(BaseModel):
     id: int
     email: str
     name: str
+    role: str = "user"
+    access_token: str | None = None
 
 
 class CheckResponse(BaseModel):
@@ -58,19 +59,9 @@ class CheckResponse(BaseModel):
     estimated_power: int
 
 
-def _set_session_cookie(response: Response, user_id: int) -> None:
-    response.set_cookie(
-        SESSION_COOKIE,
-        create_session(user_id),
-        max_age=SESSION_TTL_SECONDS,
-        httponly=True,
-        samesite="lax",
-        secure=False,
-    )
-
-
 def _request_user(request: Request) -> dict | None:
-    return get_user_by_session(request.cookies.get(SESSION_COOKIE))
+    authorization = request.headers.get("authorization", "")
+    return verify_access_token(authorization[7:] if authorization.startswith("Bearer ") else None)[0]
 
 
 def _require_user(request: Request) -> dict:
@@ -189,8 +180,7 @@ def register(payload: RegisterRequest, response: Response) -> AuthUser:
         user = create_user(email, payload.name, payload.password)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
-    _set_session_cookie(response, user["id"])
-    return AuthUser(**user)
+    return AuthUser(**user, access_token=issue_access_token(user["id"]))
 
 
 @app.post("/api/auth/login", response_model=AuthUser)
@@ -199,14 +189,48 @@ def login(payload: LoginRequest, response: Response) -> AuthUser:
     user = authenticate_user(email, payload.password)
     if user is None:
         raise HTTPException(status_code=401, detail="Неверный email или пароль.")
-    _set_session_cookie(response, user["id"])
-    return AuthUser(**user)
+    token = issue_access_token(user["id"])
+    current, _ = verify_access_token(token)
+    return AuthUser(**current, access_token=token)
 
 
 @app.post("/api/auth/logout")
 def logout(request: Request, response: Response) -> dict[str, bool]:
-    delete_session(request.cookies.get(SESSION_COOKIE))
-    response.delete_cookie(SESSION_COOKIE)
+    authorization = request.headers.get("authorization", "")
+    _, session = verify_access_token(authorization[7:] if authorization.startswith("Bearer ") else None)
+    delete_session(session)
+    return {"ok": True}
+
+
+def _require_admin(request: Request) -> dict:
+    user = _require_user(request)
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Требуются права администратора.")
+    return user
+
+
+@app.put("/api/admin/components/{component_id}")
+def admin_upsert_component(component_id: str, component: Component, request: Request) -> dict:
+    _require_admin(request)
+    if component_id != component.id or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", component_id) or component.price < 0 or not component.name.strip():
+        raise HTTPException(status_code=422, detail="Проверьте ID, название и цену.")
+    normalized_name = clean_name(component).name.casefold()
+    if any(item.id != component_id and item.name.casefold() == normalized_name for item in catalog_by_category()[component.category]):
+        raise HTTPException(status_code=409, detail="Компонент с таким названием уже есть в категории.")
+    initialize_database()
+    with sqlite3.connect(database_path()) as connection:
+        connection.execute("INSERT INTO components (id, category, data) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET category=excluded.category, data=excluded.data", (component.id, component.category, component.model_dump_json()))
+    return {"ok": True}
+
+
+@app.delete("/api/admin/components/{component_id}")
+def admin_delete_component(component_id: str, request: Request) -> dict:
+    _require_admin(request)
+    initialize_database()
+    with sqlite3.connect(database_path()) as connection:
+        result = connection.execute("DELETE FROM components WHERE id = ?", (component_id,))
+        if not result.rowcount:
+            raise HTTPException(status_code=404, detail="Компонент не найден.")
     return {"ok": True}
 
 

@@ -3,6 +3,7 @@ import hmac
 import secrets
 import sqlite3
 import time
+import jwt
 from typing import Any
 
 from .catalog import database_path
@@ -61,6 +62,10 @@ def ensure_auth_tables() -> None:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(users)").fetchall()}
         if "display_name" not in columns:
             connection.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
+        if "role" not in columns:
+            connection.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
+        connection.execute("CREATE TABLE IF NOT EXISTS auth_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        connection.execute("INSERT OR IGNORE INTO auth_settings VALUES ('jwt_secret', ?)", (secrets.token_hex(32),))
         connection.execute("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_saved_builds_user ON saved_builds(user_id)")
         connection.commit()
@@ -139,14 +144,38 @@ def get_user_by_session(token: str | None) -> dict[str, Any] | None:
         connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
         row = connection.execute(
             """
-            SELECT users.id, users.email, users.display_name
+            SELECT users.id, users.email, users.display_name, users.role
             FROM sessions JOIN users ON users.id = sessions.user_id
             WHERE sessions.token = ? AND sessions.expires_at > ?
             """,
             (token, now),
         ).fetchone()
         connection.commit()
-    return {"id": row[0], "email": row[1], "name": row[2] or row[1].split("@", 1)[0]} if row else None
+    return {"id": row[0], "email": row[1], "name": row[2] or row[1].split("@", 1)[0], "role": row[3]} if row else None
+
+
+def issue_access_token(user_id: int) -> str:
+    session = create_session(user_id)
+    with sqlite3.connect(database_path()) as connection:
+        secret = connection.execute("SELECT value FROM auth_settings WHERE key = 'jwt_secret'").fetchone()[0]
+    now = int(time.time())
+    return jwt.encode({"sub": str(user_id), "jti": session, "iat": now, "exp": now + SESSION_TTL_SECONDS}, secret, algorithm="HS256")
+
+
+def verify_access_token(token: str | None) -> tuple[dict[str, Any] | None, str | None]:
+    ensure_auth_tables()
+    if not token:
+        return None, None
+    with sqlite3.connect(database_path()) as connection:
+        secret = connection.execute("SELECT value FROM auth_settings WHERE key = 'jwt_secret'").fetchone()[0]
+    try:
+        payload = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["exp", "iat", "sub", "jti"]})
+        user = get_user_by_session(payload["jti"])
+        if user and str(user["id"]) == payload["sub"]:
+            return user, payload["jti"]
+    except (jwt.PyJWTError, KeyError, TypeError):
+        pass
+    return None, None
 
 
 def delete_session(token: str | None) -> None:

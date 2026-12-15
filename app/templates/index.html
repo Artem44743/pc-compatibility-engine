@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Конфигуратор ПК</title>
-    <link rel="stylesheet" href="/static/styles.css?v=catalog-controls-1" />
+    <link rel="stylesheet" href="/static/styles.css?v=comparison-admin-1" />
   </head>
   <body>
     <header class="topbar">
@@ -12,10 +12,6 @@
         <img class="brand-mark" src="/static/pc-logo.png" alt="" width="34" height="34" />
         <span>Конфигуратор ПК</span>
       </a>
-      <div class="topbar-meta">
-        <span class="status-dot"></span>
-        <span>Каталог MVP</span>
-      </div>
       <div class="auth-controls">
         <button id="login-button" class="text-button" type="button">Войти</button>
         <div id="account-wrap" class="account-wrap" hidden>
@@ -24,6 +20,7 @@
             <span id="user-status" class="auth-status">Гость</span>
           </button>
           <div id="account-menu" class="account-menu" hidden>
+            <button id="admin-button" class="menu-action" type="button" hidden>Админ-панель</button>
             <button id="logout-button" class="menu-action" type="button">Выйти из аккаунта</button>
           </div>
         </div>
@@ -109,6 +106,15 @@
         </div>
       </section>
 
+      <section class="panel saved-panel" id="compare-panel" aria-labelledby="compare-title">
+        <h2 id="compare-title">Сравнение компонентов</h2>
+        <div class="catalog-controls">
+          <label>Категория<select id="compare-category"></select></label>
+          <label>Первый компонент<select id="compare-first"></select></label>
+          <label>Второй компонент<select id="compare-second"></select></label>
+        </div>
+        <p id="compare-status" class="muted" aria-live="polite"></p>
+      </section>
     </main>
     <dialog id="auth-dialog" class="auth-dialog">
       <form id="auth-form">
@@ -130,7 +136,17 @@
         <button id="auth-submit" class="primary-button dialog-submit" type="submit">Войти</button>
       </form>
     </dialog>
+    <dialog id="admin-dialog" class="auth-dialog">
+      <div class="dialog-heading"><h2>Управление каталогом</h2><button class="dialog-close" type="button" onclick="this.closest('dialog').close()">×</button></div>
+      <p class="muted">Выберите компонент для редактирования или введите новый ID. Характеристики задаются в формате JSON.</p>
+      <label class="dialog-field">Компонент<select id="admin-component"><option value="">Новый компонент</option></select></label>
+      <label class="dialog-field">Данные компонента<textarea id="admin-json" rows="12" style="width:100%"></textarea></label>
+      <p id="admin-feedback" class="saved-feedback" aria-live="polite"></p>
+      <button id="admin-save" class="primary-button" type="button">Сохранить</button>
+      <button id="admin-delete" class="table-action" type="button">Удалить</button>
+    </dialog>
+    <dialog id="compare-dialog" class="auth-dialog compare-dialog"><div class="dialog-heading"><h2>Сравнение компонентов</h2><button class="dialog-close" type="button" onclick="this.closest('dialog').close()" aria-label="Закрыть">×</button></div><div id="compare-result" class="saved-table-wrap"></div></dialog>
     <script src="/static/utils/compatibility.js?v=1" defer></script>
-    <script src="/static/app.js?v=catalog-controls-1" defer></script>
+    <script src="/static/app.js?v=comparison-admin-1" defer></script>
   </body>
 </html>

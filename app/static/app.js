@@ -1,4 +1,11 @@
 const state = { activeId: null, catalog: [], visibleIds: null, selected: {}, user: null, authMode: "login", savedBuilds: [], authVersion: 0 };
+const nativeFetch = window.fetch.bind(window);
+window.fetch = (url, options = {}) => {
+  const token = localStorage.getItem("pc-access-token");
+  const headers = new Headers(options.headers || {});
+  if (token && String(url).startsWith("/api/")) headers.set("Authorization", `Bearer ${token}`);
+  return nativeFetch(url, {...options, headers});
+};
 
 const categoryOrder = ["cpu", "motherboard", "memory", "gpu", "psu", "cooler", "storage", "hdd", "case"];
 const componentPageId = location.pathname.startsWith("/components/")
@@ -25,19 +32,41 @@ function cleanDisplayName(name) {
   return String(name).replace(/^Демо[- ]вариант\s+\d+\s*\((.*)\)$/i, "$1").replace(/\s*\([^)]*\)/g, "").trim();
 }
 
-function catalogControls() {
-  return `<div class="catalog-controls"><label>Поиск<input type="search" data-filter="search" placeholder="Название компонента"></label><label>Цена от<input type="number" min="0" data-filter="min" placeholder="0"></label><label>Цена до<input type="number" min="0" data-filter="max" placeholder="Без ограничений"></label><label>Сортировка<select data-filter="sort"><option value="name-asc">Название: А–Я</option><option value="name-desc">Название: Я–А</option><option value="price-asc">Цена: по возрастанию</option><option value="price-desc">Цена: по убыванию</option></select></label></div>`;
+const categoryFilters = {
+  cpu: [["socket", "Сокет"], ["memory_type", "Память"], ["cores", "Ядра"], ["threads", "Потоки"], ["boost", "Частота, ГГц"]],
+  motherboard: [["socket", "Сокет"], ["form_factor", "Форм-фактор"], ["specifications.chipset", "Чипсет"], ["memory_type", "Память"]],
+  gpu: [["specifications.vram_gb", "Видеопамять, ГБ"], ["specifications.memory_type", "Тип памяти"], ["vendor", "Производитель"]],
+  memory: [["memory_type", "Тип памяти"], ["specifications.capacity_gb", "Объём, ГБ"], ["specifications.speed_mtps", "Частота"]],
+  psu: [["wattage", "Мощность, Вт"], ["specifications.efficiency", "Сертификат"], ["specifications.modular", "Модульность"]],
+  storage: [["specifications.capacity_gb", "Объём, ГБ"], ["specifications.interface", "Интерфейс"], ["storage_kind", "Тип"]],
+  hdd: [["specifications.capacity_gb", "Объём, ГБ"], ["specifications.interface", "Интерфейс"], ["form_factor", "Тип"]],
+  case: [["supported_form_factors", "Форм-фактор"], ["max_gpu_length_mm", "Длина видеокарты, мм"], ["max_cooler_height_mm", "Высота кулера, мм"]],
+  cooler: [["supported_sockets", "Сокет"], ["height_mm", "Высота, мм"], ["tdp", "Мощность, Вт"]],
+};
+function filterValue(item, key) {
+  if (key === "vendor") return item.name.split(" ")[0];
+  return key.split(".").reduce((value, part) => value?.[part], item);
+}
+function catalogControls(category) {
+  const fields = categoryFilters[category] || [];
+  return `<div class="catalog-controls"><label>Поиск<input type="search" data-filter="search" placeholder="Название компонента"></label><label>Цена от<input type="number" min="0" data-filter="min" placeholder="0"></label><label>Цена до<input type="number" min="0" data-filter="max" placeholder="Без ограничений"></label><label>Сортировка<select data-filter="sort"><option value="name-asc">Название: А–Я</option><option value="name-desc">Название: Я–А</option><option value="price-asc">Цена: по возрастанию</option><option value="price-desc">Цена: по убыванию</option>${fields.map(([key, label]) => `<option value="${key}-asc">${label}: по возрастанию</option><option value="${key}-desc">${label}: по убыванию</option>`).join("")}</select></label>${fields.map(([key, label]) => `<label>${label}<select data-spec="${key}"><option value="">Все</option></select></label>`).join("")}</div>`;
 }
 
 function setupCatalogControls(components, render) {
   const controls = document.querySelector(".catalog-controls");
+  controls.querySelectorAll("[data-spec]").forEach(select => {
+    const values = new Set();
+    components.forEach(item => { const value = filterValue(item, select.dataset.spec); (Array.isArray(value) ? value : [value]).forEach(entry => { if (entry !== null && entry !== undefined && entry !== "") values.add(String(entry)); }); });
+    [...values].sort((a, b) => a.localeCompare(b, "ru", {numeric: true})).forEach(value => select.add(new Option(value, value)));
+  });
   const apply = () => {
     const query = controls.querySelector('[data-filter="search"]').value.trim().toLocaleLowerCase("ru");
     const min = controls.querySelector('[data-filter="min"]').value;
     const max = controls.querySelector('[data-filter="max"]').value;
     const sort = controls.querySelector('[data-filter="sort"]').value;
-    const result = components.filter(item => item.name.toLocaleLowerCase("ru").includes(query) && (min === "" || item.price >= Number(min)) && (max === "" || item.price <= Number(max)));
-    result.sort((a, b) => sort.startsWith("price") ? (a.price - b.price) * (sort.endsWith("desc") ? -1 : 1) || a.name.localeCompare(b.name, "ru") : a.name.localeCompare(b.name, "ru") * (sort.endsWith("desc") ? -1 : 1));
+    const result = components.filter(item => item.name.toLocaleLowerCase("ru").includes(query) && (min === "" || item.price >= Number(min)) && (max === "" || item.price <= Number(max)) && [...controls.querySelectorAll("[data-spec]")].every(select => { const value = filterValue(item, select.dataset.spec); return !select.value || (Array.isArray(value) ? value.map(String).includes(select.value) : String(value ?? "") === select.value); }));
+    const key = sort.slice(0, sort.lastIndexOf("-"));
+    result.sort((a, b) => { const left = key === "name" ? a.name : filterValue(a, key); const right = key === "name" ? b.name : filterValue(b, key); if (left == null) return right == null ? 0 : 1; if (right == null) return -1; return String(left).localeCompare(String(right), "ru", {numeric: true}) * (sort.endsWith("desc") ? -1 : 1); });
     render(result);
     document.querySelector(".list-count").textContent = result.length;
   };
@@ -150,18 +179,20 @@ function renderComponentPage(data) {
     </section>
     <section class="component-page-layout">
       <article class="panel component-detail-card">
+        ${selected.category === "case" ? '<img class="case-photo" src="/static/case-photo.png" alt="Иллюстрация корпуса ПК">' : ""}
         <div class="component-detail-top"><span class="component-category">${escapeHtml(data.category_name)}</span><strong>${formatPrice(selected.price)}</strong></div>
         <h2>${escapeHtml(selected.name)}</h2>
         ${renderSpecList(selected)}
       </article>
       <section class="component-list-section" aria-labelledby="component-list-title">
         <div class="panel-heading"><div><p class="section-kicker">КАТАЛОГ КАТЕГОРИИ</p><h2 id="component-list-title">Все компоненты</h2></div><span class="list-count">${data.components.length}</span></div>
-        ${catalogControls()}<div class="component-cards" id="filtered-cards"></div>
+        ${catalogControls(selected.category)}<div class="component-cards" id="filtered-cards"></div>
       </section>
     </section>`;
   setupCatalogControls(data.components, components => {
     document.querySelector("#filtered-cards").innerHTML = components.map((component) => `
           <a class="component-card${component.id === selected.id ? " active" : ""}" href="/components/${encodeURIComponent(component.id)}">
+            ${component.category === "case" ? '<img class="case-photo" src="/static/case-photo.png" alt="">' : ""}
             <div class="component-card-heading"><h3>${escapeHtml(component.name)}</h3><strong>${formatPrice(component.price)}</strong></div>
             ${renderSpecList(component, true)}
           </a>`).join("");
@@ -196,11 +227,11 @@ function renderCategoryPage(category, total = category.components.length, filter
     <section class="processor-page-heading"><a class="back-link" href="/">← Вернуться к сборке</a><h1>${escapeHtml(category.name)}</h1></section>
     <section class="panel processor-panel"><div class="panel-heading"><h2>Все модели</h2><span class="list-count">${category.components.length}</span></div>
     <p class="muted">Показано ${category.components.length} из ${total}. ${filters.length ? `Учитывается: ${escapeHtml(filters.join(", "))}.` : "Ограничений по выбранным компонентам нет."}</p>
-    ${catalogControls()}<div class="component-cards" id="filtered-cards"></div></section>`;
+    ${catalogControls(category.id)}<div class="component-cards" id="filtered-cards"></div></section>`;
   setupCatalogControls(category.components, components => {
     document.querySelector("#filtered-cards").innerHTML = components.map(component => `
       <details class="component-card" data-accordion-id="${escapeHtml(component.id)}"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
-      ${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("");
+      ${component.category === "case" ? '<img class="case-photo" src="/static/case-photo.png" alt="Иллюстрация корпуса ПК">' : ""}${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("");
   });
 }
 
@@ -257,6 +288,43 @@ function renderSelected() {
     : '<li class="muted">Пока ничего не выбрано</li>';
 }
 
+async function setupComparison() {
+  const categorySelect = document.querySelector("#compare-category");
+  const first = document.querySelector("#compare-first");
+  const second = document.querySelector("#compare-second");
+  const output = document.querySelector("#compare-result");
+  const status = document.querySelector("#compare-status");
+  const dialog = document.querySelector("#compare-dialog");
+  categorySelect.innerHTML = state.catalog.map(category => `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
+  let candidates = [];
+  async function loadOptions() {
+    status.textContent = "Загрузка совместимых компонентов…";
+    try {
+      const category = await window.filterCompatibleComponents(categorySelect.value, state.selected);
+      candidates = category.components;
+      const options = '<option value="">Выберите компонент</option>' + candidates.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} — ${formatPrice(item.price)}</option>`).join("");
+      first.innerHTML = options;
+      second.innerHTML = options;
+      status.textContent = "";
+    } catch { status.textContent = "Не удалось загрузить компоненты."; }
+  }
+  function showComparison() {
+    const left = candidates.find(item => item.id === first.value);
+    const right = candidates.find(item => item.id === second.value);
+    if (!left || !right) { output.textContent = ""; return; }
+    const l = new Map(specEntries(left).map(entry => [entry.label, entry.value]));
+    const r = new Map(specEntries(right).map(entry => [entry.label, entry.value]));
+    const keys = [...new Set([...l.keys(), ...r.keys()])];
+    output.innerHTML = `<table class="saved-table"><thead><tr><th>Характеристика</th><th>${escapeHtml(left.name)}</th><th>${escapeHtml(right.name)}</th></tr></thead><tbody>${keys.map(key => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(l.get(key) ?? "—")}</td><td>${escapeHtml(r.get(key) ?? "—")}</td></tr>`).join("")}</tbody></table>`;
+    if (!dialog.open) dialog.showModal();
+  }
+  categorySelect.addEventListener("change", loadOptions);
+  first.addEventListener("change", showComparison);
+  second.addEventListener("change", showComparison);
+  document.addEventListener("click", event => { if (event.target.closest("[data-remove-category], #reset-button")) setTimeout(loadOptions, 0); });
+  await loadOptions();
+}
+
 function renderResult(result) {
   const badge = document.querySelector("#result-badge");
   const icon = document.querySelector(".result-icon");
@@ -285,6 +353,7 @@ function renderAuth() {
   document.querySelector("#account-avatar").textContent = loggedIn ? accountName.trim().slice(0, 1).toUpperCase() : "?";
   document.querySelector("#login-button").hidden = loggedIn;
   document.querySelector("#account-wrap").hidden = !loggedIn;
+  document.querySelector("#admin-button").hidden = state.user?.role !== "admin";
   if (!loggedIn) {
     document.querySelector("#account-menu").hidden = true;
     document.querySelector("#account-button").setAttribute("aria-expanded", "false");
@@ -392,6 +461,7 @@ async function loadCatalog() {
   state.catalog = data.categories;
   document.querySelector("#catalog-count").textContent = data.count;
   renderCatalog();
+  await setupComparison();
   await updateCheck();
   if (Object.keys(state.selected).length) await refreshCompatibleOptions();
 }
@@ -436,15 +506,47 @@ document.querySelector("#auth-form").addEventListener("submit", async (event) =>
     setAuthMessage(data.detail || "Не удалось выполнить вход.");
     return;
   }
+  localStorage.setItem("pc-access-token", data.access_token);
   window.location.reload();
 });
 
 document.querySelector("#logout-button").addEventListener("click", async () => {
   state.authVersion += 1;
   await fetch("/api/auth/logout", { method: "POST" });
+  localStorage.removeItem("pc-access-token");
   state.user = null;
   state.savedBuilds = [];
   renderAuth();
+});
+
+document.querySelector("#admin-button").addEventListener("click", async () => {
+  const response = await fetch("/api/catalog");
+  const data = await response.json();
+  state.adminItems = data.categories.flatMap(category => category.components);
+  document.querySelector("#admin-component").innerHTML = '<option value="">Новый компонент</option>' + state.adminItems.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+  document.querySelector("#admin-json").value = JSON.stringify({id: "", name: "", category: "cpu", price: 0}, null, 2);
+  document.querySelector("#admin-dialog").showModal();
+});
+document.querySelector("#admin-component").addEventListener("change", event => {
+  const item = state.adminItems.find(component => component.id === event.target.value);
+  document.querySelector("#admin-json").value = JSON.stringify(item || {id: "", name: "", category: "cpu", price: 0}, null, 2);
+});
+document.querySelector("#admin-save").addEventListener("click", async () => {
+  const feedback = document.querySelector("#admin-feedback");
+  try {
+    const item = JSON.parse(document.querySelector("#admin-json").value);
+    if (!item.id) throw new Error("Укажите ID компонента.");
+    const response = await fetch(`/api/admin/components/${encodeURIComponent(item.id)}`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(item)});
+    if (!response.ok) throw new Error("Не удалось сохранить. Проверьте данные.");
+    window.location.reload();
+  } catch (error) { feedback.textContent = error.message; }
+});
+document.querySelector("#admin-delete").addEventListener("click", async () => {
+  const id = document.querySelector("#admin-component").value;
+  if (!id || !window.confirm("Удалить выбранный компонент?")) return;
+  const response = await fetch(`/api/admin/components/${encodeURIComponent(id)}`, {method: "DELETE"});
+  if (response.ok) window.location.reload();
+  else document.querySelector("#admin-feedback").textContent = "Не удалось удалить компонент.";
 });
 
 document.querySelector("#account-button").addEventListener("click", () => {

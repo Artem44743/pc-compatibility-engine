@@ -14,9 +14,9 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] >= 1000
+    assert payload["count"] >= 150
     assert payload["count"] == sum(len(category["components"]) for category in payload["categories"])
-    assert all(sum(c["id"].startswith("demo-") for c in category["components"]) == 100 for category in payload["categories"])
+    assert all(len({c["name"].casefold() for c in category["components"]}) == len(category["components"]) for category in payload["categories"])
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -114,9 +114,7 @@ def test_component_display_names_are_clean() -> None:
     ]
 
     assert all("be quiet!" not in name for name in names)
-    demo = next(component for category in response.json()["categories"] for component in category["components"] if component["id"].startswith("demo-"))
-    assert "Демо-вариант" not in demo["name"]
-    assert "(" not in demo["name"] and ")" not in demo["name"]
+    assert all("(" not in name and ")" not in name for name in names)
 
 
 def test_extended_compatible_configuration() -> None:
@@ -170,7 +168,7 @@ def test_catalog_includes_expanded_case_selection() -> None:
 
     assert response.status_code == 200
     case_category = next(category for category in response.json()["categories"] if category["id"] == "case")
-    assert len(case_category["components"]) >= 132
+    assert len(case_category["components"]) >= 30
     assert any(component["id"] == "case-corsair-4000d-airflow" for component in case_category["components"])
 
 
@@ -199,11 +197,11 @@ def test_catalog_persists_changes(tmp_path, monkeypatch) -> None:
     database = tmp_path / "catalog.sqlite3"
     monkeypatch.setenv("PC_CATALOG_DB", str(database))
     initial_count = client.get("/api/catalog").json()["count"]
-    assert initial_count >= 1000
+    assert initial_count >= 150
     with sqlite3.connect(database) as connection:
-        connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i5-14600k",))
+        connection.execute("DELETE FROM components WHERE id = ?", ("cpu-i3-10100f",))
     assert client.get("/api/catalog").json()["count"] == initial_count - 1
-    assert client.post("/api/check", json={"component_ids": ["cpu-i5-14600k"]}).status_code == 400
+    assert client.post("/api/check", json={"component_ids": ["cpu-i3-10100f"]}).status_code == 400
 
 
 def test_catalog_filter_keeps_only_compatible_motherboards() -> None:
@@ -259,7 +257,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "catalog-controls-1" in response.text
+    assert "comparison-admin-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
@@ -272,6 +270,7 @@ def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
         assert register.status_code == 200
         assert register.json()["email"] == "builder@example.com"
         assert register.json()["name"] == "Иван"
+        auth_client.headers["Authorization"] = "Bearer " + register.json()["access_token"]
         assert auth_client.get("/api/auth/me").json()["user"]["email"] == "builder@example.com"
         assert auth_client.get("/api/auth/me").json()["user"]["name"] == "Иван"
 
@@ -301,6 +300,7 @@ def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
         assert auth_client.get("/api/saved-builds").json() == []
 
         auth_client.post("/api/auth/logout")
+        assert auth_client.get("/api/auth/me").json()["user"] is None
         login = auth_client.post(
             "/api/auth/login",
             json={"email": "builder@example.com", "password": "strong-password"},
@@ -317,6 +317,24 @@ def test_saved_builds_require_authentication(tmp_path, monkeypatch) -> None:
         "/api/saved-builds",
         json={"name": "Без сессии", "component_ids": ["cpu-i5-14600k"]},
     ).status_code == 401
+
+
+def test_admin_catalog_access_and_jwt_revocation(tmp_path, monkeypatch) -> None:
+    import sqlite3
+    monkeypatch.setenv("PC_CATALOG_DB", str(tmp_path / "catalog.sqlite3"))
+    with TestClient(app) as admin_client:
+        registered = admin_client.post("/api/auth/register", json={"name": "Admin", "email": "admin@example.test", "password": "long-password"}).json()
+        headers = {"Authorization": "Bearer " + registered["access_token"]}
+        component = {"id": "admin-test-cpu", "name": "Test CPU", "category": "cpu", "price": 100, "socket": "AM5"}
+        assert admin_client.put("/api/admin/components/admin-test-cpu", json=component, headers=headers).status_code == 403
+        with sqlite3.connect(tmp_path / "catalog.sqlite3") as connection:
+            connection.execute("UPDATE users SET role='admin' WHERE id=?", (registered["id"],))
+        assert admin_client.put("/api/admin/components/admin-test-cpu", json=component, headers=headers).status_code == 200
+        assert admin_client.get("/api/components/admin-test-cpu").status_code == 200
+        assert admin_client.delete("/api/admin/components/admin-test-cpu", headers=headers).status_code == 200
+        assert admin_client.get("/api/components/admin-test-cpu").status_code == 404
+        assert admin_client.post("/api/auth/logout", headers=headers).status_code == 200
+        assert admin_client.get("/api/saved-builds", headers=headers).status_code == 401
 
 
 def test_existing_auth_database_gets_display_name_migration(tmp_path, monkeypatch) -> None:
