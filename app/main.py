@@ -25,7 +25,7 @@ app = FastAPI(title="Конфигуратор ПК", version="0.1.0")
 
 
 class SelectionRequest(BaseModel):
-    component_ids: list[str] = Field(default_factory=list, max_length=9)
+    component_ids: list[str] = Field(default_factory=list, max_length=24)
 
 
 class LoginRequest(BaseModel):
@@ -149,7 +149,9 @@ def filtered_catalog(request: SelectionRequest) -> dict:
     filtered: dict[str, list[Component]] = {}
     for category_id, components in categories.items():
         context = dict(selected)
-        context.pop(category_id, None)
+        for key in list(context):
+            if context[key].category == category_id:
+                context.pop(key)
         context_issues = compatibility_issues_without_missing(context)
         filtered[category_id] = [
             component
@@ -248,7 +250,7 @@ def create_saved_build(payload: BuildRequest, request: Request) -> dict:
     selected = resolve_selection(payload)
     result = check_compatibility(selected)
     components = [
-        {"id": item.id, "category": category, "name": item.name, "price": item.price}
+        {"id": item.id, "category": item.category, "name": item.name, "price": item.price}
         for category, item in selected.items()
     ]
     build_id = save_build(user["id"], payload.name.strip(), components)
@@ -274,6 +276,9 @@ def resolve_selection(request: SelectionRequest) -> dict[str, Component]:
         component = get_component(component_id)
         if component is None:
             raise HTTPException(status_code=400, detail=f"Unknown component: {component_id}")
+        if component.category == "memory" and component.category in selected:
+            selected[f"memory_{sum(item.category == 'memory' for item in selected.values())}"] = component
+            continue
         if component.category in selected:
             raise HTTPException(
                 status_code=400,

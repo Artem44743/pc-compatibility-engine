@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import re
 
 from .catalog import CATEGORY_LABELS, Component
 
@@ -39,11 +40,19 @@ def check_compatibility(selected: dict[str, Component]) -> CheckResult:
             f"а плата рассчитана на {motherboard.socket}."
         )
 
-    if motherboard and memory and motherboard.memory_type and memory.memory_type and motherboard.memory_type != memory.memory_type:
-        issues.append(
-            f"Тип памяти не совпадает: плата поддерживает {motherboard.memory_type}, "
-            f"а выбран модуль {memory.memory_type}."
-        )
+    memories = [item for item in selected.values() if item.category == "memory"]
+    if motherboard:
+        slots = motherboard.specifications.get("ram_slots")
+        def module_count(item):
+            kit = str(item.specifications.get("kit") or "")
+            match = re.match(r"\s*(\d+)\s*[xх×]", kit, re.IGNORECASE)
+            return int(match.group(1)) if match else 1
+        used = sum(module_count(item) for item in memories)
+        if isinstance(slots, int) and slots > 0 and used > slots:
+            issues.append(f"Недостаточно слотов ОЗУ: требуется {used}, на материнской плате {slots}.")
+        for item in memories:
+            if motherboard.memory_type and item.memory_type and motherboard.memory_type != item.memory_type:
+                issues.append(f"Тип памяти не совпадает: плата поддерживает {motherboard.memory_type}, а выбран модуль {item.memory_type}.")
 
     if cooler and cpu and cpu.socket and cooler.supported_sockets and cpu.socket not in cooler.supported_sockets:
         issues.append(

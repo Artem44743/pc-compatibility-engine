@@ -65,6 +65,17 @@ def test_compatible_configuration() -> None:
     assert payload["issues"] == []
 
 
+def test_multiple_memory_modules_count_and_price() -> None:
+    board = client.get("/api/components/mb-a520m").json()["component"]
+    assert board["specifications"]["ram_slots"] == 2
+    single = client.post("/api/check", json={"component_ids": ["mb-a520m", "ram-ddr4-32"]}).json()
+    double = client.post("/api/check", json={"component_ids": ["mb-a520m", "ram-ddr4-32", "ram-ddr4-32"]}).json()
+    assert double["total_price"] > single["total_price"]
+    assert not any("Недостаточно слотов ОЗУ" in issue for issue in double["issues"])
+    triple = client.post("/api/check", json={"component_ids": ["mb-a520m", "ram-ddr4-32", "ram-ddr4-32", "ram-ddr4-32"]}).json()
+    assert any("Недостаточно слотов ОЗУ" in issue for issue in triple["issues"])
+
+
 def test_incompatible_socket_and_memory_are_explained() -> None:
     response = client.post(
         "/api/check",
@@ -271,7 +282,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "admin-mobile-1" in response.text
+    assert "memory-slots-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:

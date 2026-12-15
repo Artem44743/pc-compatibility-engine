@@ -930,6 +930,9 @@ def get_component(component_id: str) -> Component | None:
 
 CPU_SPECS = json.loads((Path(__file__).parent / "cpu_specs.json").read_text(encoding="utf-8"))
 
+# PC Part Dataset, motherboard.json, revision c52a04ca (memory_slots).
+BOARD_MEMORY_SLOTS = {"mb-b760-plus": 4, "mb-b660m-d4": 4, "mb-x670-p": 4, "mb-b550-plus": 4, "mb-h510m": 2, "mb-a520m": 2, "mb-b650-tomahawk": 4}
+
 
 def clean_name(component: Component) -> Component:
     name = component.name.replace("be quiet!", "").strip()
@@ -939,6 +942,8 @@ def clean_name(component: Component) -> Component:
             name = match.group(1)
     name = re.sub(r"\s*\([^)]*\)", "", name).strip()
     updates = {"name": name}
+    if component.id in BOARD_MEMORY_SLOTS and component.specifications.get("ram_slots") is None:
+        updates["specifications"] = {**component.specifications, "ram_slots": BOARD_MEMORY_SLOTS[component.id]}
     if component.category == "cpu":
         specs = component.specifications
         updates.update({"threads": specs.get("threads"), "boost": specs.get("boost_ghz"),

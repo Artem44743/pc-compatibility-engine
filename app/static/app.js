@@ -257,8 +257,15 @@ document.addEventListener("toggle", (event) => {
 
 function renderCatalog() {
   document.querySelector("#catalog").innerHTML = state.catalog.map(category => {
-    const selected = category.components.find(component => component.id === state.selected[category.id]);
-    return `<div class="component-field"><span class="field-label"><span>${escapeHtml(category.name)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><div class="slot-wrapper"><a class="slot-link slot-value" href="/categories/${encodeURIComponent(category.id)}">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</a>${selected ? `<button type="button" class="remove-component" data-remove-category="${escapeHtml(category.id)}" aria-label="Удалить ${escapeHtml(category.name)}">×</button>` : ""}</div></div>`;
+    const board = state.catalog.find(item => item.id === "motherboard")?.components.find(item => item.id === state.selected.motherboard);
+    const count = category.id === "memory" ? Math.max(Number.isInteger(board?.specifications?.ram_slots) ? Math.min(16, board.specifications.ram_slots) : 1, ...Object.keys(state.selected).filter(key => /^memory_\d+$/.test(key)).map(key => Number(key.slice(7)) + 1), 1) : 1;
+    return Array.from({length: count}, (_, index) => {
+      const key = category.id === "memory" && index ? `memory_${index}` : category.id;
+      const selected = category.components.find(component => component.id === state.selected[key]);
+      const query = category.id === "memory" ? `?slot=${index}` : "";
+      const label = category.id === "memory" && count > 1 ? `${category.name} ${index + 1}` : category.name;
+      return `<div class="component-field"><span class="field-label"><span>${escapeHtml(label)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><div class="slot-wrapper"><a class="slot-link slot-value" href="/categories/${encodeURIComponent(category.id)}${query}">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</a>${selected ? `<button type="button" class="remove-component" data-remove-category="${escapeHtml(key)}" aria-label="Удалить ${escapeHtml(label)}">×</button>` : ""}</div></div>`;
+    }).join("");
   }).join("");
 }
 
@@ -287,8 +294,8 @@ async function refreshCompatibleOptions() {
 
 function renderSelected() {
   const list = document.querySelector("#selected-list");
-  const selected = categoryOrder
-    .map((categoryId) => state.catalog.find((category) => category.id === categoryId)?.components.find((component) => component.id === state.selected[categoryId]))
+  const selected = Object.entries(state.selected)
+    .map(([key, id]) => state.catalog.find((category) => category.id === (key.startsWith("memory_") ? "memory" : key))?.components.find((component) => component.id === id))
     .filter(Boolean);
   list.innerHTML = selected.length
     ? selected.map((component) => `<li><span>${escapeHtml(component.name)}</span><strong>${formatPrice(component.price)}</strong></li>`).join("")
@@ -648,7 +655,9 @@ document.addEventListener("click", (event) => {
     return;
   }
   restoreSelectionDraft();
-  state.selected[button.dataset.categoryId] = button.dataset.selectComponent;
+  const slot = Number(new URLSearchParams(location.search).get("slot"));
+  const selectionKey = button.dataset.categoryId === "memory" && Number.isInteger(slot) && slot > 0 && slot < 16 ? `memory_${slot}` : button.dataset.categoryId;
+  state.selected[selectionKey] = button.dataset.selectComponent;
   saveSelectionDraft();
   window.location.href = "/";
 });
