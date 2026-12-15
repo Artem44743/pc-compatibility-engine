@@ -1,0 +1,7 @@
+.react-modal { position: fixed; inset: 0; background: #0009; z-index: 20; display: grid; place-items: center; padding: 1rem; }
+.react-modal > .panel { width: min(760px, 100%); max-height: 90vh; overflow-y: auto; }
+.react-actions { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+.react-error { color: #a22; }
+.react-table { width: 100%; border-collapse: collapse; overflow-wrap: anywhere; }
+.react-table td, .react-table th { padding: .5rem; border-bottom: 1px solid #dce2e4; text-align: left; vertical-align: top; }
+@media (max-width: 650px) { .react-table, .react-table tbody, .react-table tr, .react-table td, .react-table th { display: block; width: 100%; } .react-table thead { display: none; } .react-table tr { margin-bottom: 1rem; } }
