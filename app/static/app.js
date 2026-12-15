@@ -21,6 +21,31 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function cleanDisplayName(name) {
+  return String(name).replace(/^Демо[- ]вариант\s+\d+\s*\((.*)\)$/i, "$1").replace(/\s*\([^)]*\)/g, "").trim();
+}
+
+function catalogControls() {
+  return `<div class="catalog-controls"><label>Поиск<input type="search" data-filter="search" placeholder="Название компонента"></label><label>Цена от<input type="number" min="0" data-filter="min" placeholder="0"></label><label>Цена до<input type="number" min="0" data-filter="max" placeholder="Без ограничений"></label><label>Сортировка<select data-filter="sort"><option value="name-asc">Название: А–Я</option><option value="name-desc">Название: Я–А</option><option value="price-asc">Цена: по возрастанию</option><option value="price-desc">Цена: по убыванию</option></select></label></div>`;
+}
+
+function setupCatalogControls(components, render) {
+  const controls = document.querySelector(".catalog-controls");
+  const apply = () => {
+    const query = controls.querySelector('[data-filter="search"]').value.trim().toLocaleLowerCase("ru");
+    const min = controls.querySelector('[data-filter="min"]').value;
+    const max = controls.querySelector('[data-filter="max"]').value;
+    const sort = controls.querySelector('[data-filter="sort"]').value;
+    const result = components.filter(item => item.name.toLocaleLowerCase("ru").includes(query) && (min === "" || item.price >= Number(min)) && (max === "" || item.price <= Number(max)));
+    result.sort((a, b) => sort.startsWith("price") ? (a.price - b.price) * (sort.endsWith("desc") ? -1 : 1) || a.name.localeCompare(b.name, "ru") : a.name.localeCompare(b.name, "ru") * (sort.endsWith("desc") ? -1 : 1));
+    render(result);
+    document.querySelector(".list-count").textContent = result.length;
+  };
+  controls.addEventListener("input", apply);
+  controls.addEventListener("change", apply);
+  apply();
+}
+
 function saveSelectionDraft() {
   localStorage.setItem("pc-selection-draft", JSON.stringify(state.selected));
 }
@@ -131,13 +156,16 @@ function renderComponentPage(data) {
       </article>
       <section class="component-list-section" aria-labelledby="component-list-title">
         <div class="panel-heading"><div><p class="section-kicker">КАТАЛОГ КАТЕГОРИИ</p><h2 id="component-list-title">Все компоненты</h2></div><span class="list-count">${data.components.length}</span></div>
-        <div class="component-cards">${data.components.map((component) => `
+        ${catalogControls()}<div class="component-cards" id="filtered-cards"></div>
+      </section>
+    </section>`;
+  setupCatalogControls(data.components, components => {
+    document.querySelector("#filtered-cards").innerHTML = components.map((component) => `
           <a class="component-card${component.id === selected.id ? " active" : ""}" href="/components/${encodeURIComponent(component.id)}">
             <div class="component-card-heading"><h3>${escapeHtml(component.name)}</h3><strong>${formatPrice(component.price)}</strong></div>
             ${renderSpecList(component, true)}
-          </a>`).join("")}</div>
-      </section>
-    </section>`;
+          </a>`).join("");
+  });
 }
 
 function renderProcessorPage(data) {
@@ -168,9 +196,12 @@ function renderCategoryPage(category, total = category.components.length, filter
     <section class="processor-page-heading"><a class="back-link" href="/">← Вернуться к сборке</a><h1>${escapeHtml(category.name)}</h1></section>
     <section class="panel processor-panel"><div class="panel-heading"><h2>Все модели</h2><span class="list-count">${category.components.length}</span></div>
     <p class="muted">Показано ${category.components.length} из ${total}. ${filters.length ? `Учитывается: ${escapeHtml(filters.join(", "))}.` : "Ограничений по выбранным компонентам нет."}</p>
-    <div class="component-cards">${category.components.map(component => `
+    ${catalogControls()}<div class="component-cards" id="filtered-cards"></div></section>`;
+  setupCatalogControls(category.components, components => {
+    document.querySelector("#filtered-cards").innerHTML = components.map(component => `
       <details class="component-card" data-accordion-id="${escapeHtml(component.id)}"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
-      ${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("")}</div></section>`;
+      ${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("");
+  });
 }
 
 document.addEventListener("toggle", (event) => {
@@ -189,7 +220,7 @@ document.addEventListener("toggle", (event) => {
 function renderCatalog() {
   document.querySelector("#catalog").innerHTML = state.catalog.map(category => {
     const selected = category.components.find(component => component.id === state.selected[category.id]);
-    return `<div class="component-field slot-wrapper"><a class="slot-link" href="/categories/${encodeURIComponent(category.id)}"><span class="field-label"><span>${escapeHtml(category.name)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><span class="slot-value">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</span></a>${selected ? `<button type="button" class="remove-component" data-remove-category="${escapeHtml(category.id)}" aria-label="Удалить ${escapeHtml(category.name)}">×</button>` : ""}</div>`;
+    return `<div class="component-field"><span class="field-label"><span>${escapeHtml(category.name)}</span><small>${escapeHtml(category.id.toUpperCase())}</small></span><div class="slot-wrapper"><a class="slot-link slot-value" href="/categories/${encodeURIComponent(category.id)}">${selected ? escapeHtml(selected.name) + " — " + formatPrice(selected.price) : "Выбрать компонент →"}</a>${selected ? `<button type="button" class="remove-component" data-remove-category="${escapeHtml(category.id)}" aria-label="Удалить ${escapeHtml(category.name)}">×</button>` : ""}</div></div>`;
   }).join("");
 }
 
@@ -296,7 +327,7 @@ function renderSavedBuilds() {
       (build) => `
         <tr>
           <td><strong>${escapeHtml(build.name)}</strong><small>${formatSavedDate(build.created_at)}</small></td>
-          <td>${build.items.map((item) => `<div class="saved-component"><span>${escapeHtml(item.name)}</span><strong>${formatPrice(item.price)}</strong></div>`).join("")}</td>
+          <td>${build.items.map((item) => `<div class="saved-component"><span>${escapeHtml(cleanDisplayName(item.name))}</span><strong>${formatPrice(item.price)}</strong></div>`).join("")}</td>
           <td><strong>${formatPrice(build.total_price)}</strong></td>
           <td><button class="table-action" type="button" data-delete-build="${build.id}">Удалить</button></td>
         </tr>`
@@ -349,7 +380,11 @@ async function loadCatalog() {
   if (componentPageId) {
     const response = await fetch(`/api/components/${encodeURIComponent(componentPageId)}`);
     if (!response.ok) throw new Error("Component not found");
-    renderComponentPage(await response.json());
+    const data = await response.json();
+    restoreSelectionDraft();
+    const filtered = await window.filterCompatibleComponents(data.component.category, state.selected);
+    data.components = filtered.components;
+    renderComponentPage(data);
     return;
   }
   const response = await fetch("/api/catalog");

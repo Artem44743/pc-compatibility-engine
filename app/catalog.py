@@ -1,6 +1,7 @@
 import os
 import json
 import sqlite3
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -932,6 +933,11 @@ CPU_SPECS = json.loads((Path(__file__).parent / "cpu_specs.json").read_text(enco
 
 def clean_name(component: Component) -> Component:
     name = component.name.replace("be quiet!", "").strip()
+    if component.id.startswith("demo-"):
+        match = re.match(r"^Демо-вариант\s+\d+\s+\((.*)\)$", name, re.IGNORECASE)
+        if match:
+            name = match.group(1)
+    name = re.sub(r"\s*\([^)]*\)", "", name).strip()
     updates = {"name": name}
     if component.category == "cpu":
         specs = component.specifications

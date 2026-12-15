@@ -114,6 +114,9 @@ def test_component_display_names_are_clean() -> None:
     ]
 
     assert all("be quiet!" not in name for name in names)
+    demo = next(component for category in response.json()["categories"] for component in category["components"] if component["id"].startswith("demo-"))
+    assert "Демо-вариант" not in demo["name"]
+    assert "(" not in demo["name"] and ")" not in demo["name"]
 
 
 def test_extended_compatible_configuration() -> None:
@@ -256,7 +259,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "catalog-expansion-1" in response.text
+    assert "catalog-controls-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:
