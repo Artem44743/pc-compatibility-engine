@@ -1,0 +1,428 @@
+{
+  "cpu-i5-14600k": {
+    "score": 22.4,
+    "url": "https://technical.city/ru/cpu/Core-i5-14600K",
+    "model": "Core i5-14600K",
+    "catalog_name": "Intel Core i5-14600K"
+  },
+  "cpu-i5-12400f": {
+    "score": 11.41,
+    "url": "https://technical.city/ru/cpu/Core-i5-12400F",
+    "model": "Core i5-12400F",
+    "catalog_name": "Intel Core i5-12400F"
+  },
+  "cpu-i7-14700k": {
+    "score": 30.32,
+    "url": "https://technical.city/ru/cpu/Core-i7-14700K",
+    "model": "Core i7-14700K",
+    "catalog_name": "Intel Core i7-14700K"
+  },
+  "cpu-r7-7800x3d": {
+    "score": 20.04,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-7800X3D",
+    "model": "Ryzen 7 7800X3D",
+    "catalog_name": "AMD Ryzen 7 7800X3D"
+  },
+  "cpu-r5-7600": {
+    "score": 15.76,
+    "url": "https://technical.city/ru/cpu/Ryzen-5-7600",
+    "model": "Ryzen 5 7600",
+    "catalog_name": "AMD Ryzen 5 7600"
+  },
+  "cpu-r7-5800x": {
+    "score": 16.16,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-5800X",
+    "model": "Ryzen 7 5800X",
+    "catalog_name": "AMD Ryzen 7 5800X"
+  },
+  "cpu-i3-12100f": {
+    "score": 8.15,
+    "url": "https://technical.city/ru/cpu/Core-i3-12100F",
+    "model": "Core i3-12100F",
+    "catalog_name": "Intel Core i3-12100F"
+  },
+  "cpu-i3-10100f": {
+    "score": 5.09,
+    "url": "https://technical.city/ru/cpu/Core-i3-10100F",
+    "model": "Core i3-10100F",
+    "catalog_name": "Intel Core i3-10100F"
+  },
+  "cpu-r5-5500": {
+    "score": 11.25,
+    "url": "https://technical.city/ru/cpu/Ryzen-5-5500",
+    "model": "Ryzen 5 5500",
+    "catalog_name": "AMD Ryzen 5 5500"
+  },
+  "cpu-r5-4500": {
+    "score": 9.3,
+    "url": "https://technical.city/ru/cpu/Ryzen-5-4500",
+    "model": "Ryzen 5 4500",
+    "catalog_name": "AMD Ryzen 5 4500"
+  },
+  "techfuel-cpu-r5-9600x": {
+    "score": 17.54,
+    "url": "https://technical.city/ru/cpu/Ryzen-5-9600X",
+    "model": "Ryzen 5 9600X",
+    "catalog_name": "AMD Ryzen 5 9600X"
+  },
+  "techfuel-cpu-r7-9700x": {
+    "score": 21.58,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-9700X",
+    "model": "Ryzen 7 9700X",
+    "catalog_name": "AMD Ryzen 7 9700X"
+  },
+  "techfuel-cpu-r7-9800x3d": {
+    "score": 23.33,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-9800X3D",
+    "model": "Ryzen 7 9800X3D",
+    "catalog_name": "AMD Ryzen 7 9800X3D"
+  },
+  "techfuel-cpu-r9-9900x": {
+    "score": 31.73,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-9900X",
+    "model": "Ryzen 9 9900X",
+    "catalog_name": "AMD Ryzen 9 9900X"
+  },
+  "techfuel-cpu-cu7-265k": {
+    "score": 34.23,
+    "url": "https://technical.city/ru/cpu/Core-Ultra-7-265K",
+    "model": "Core Ultra 7 265K",
+    "catalog_name": "Intel Core Ultra 7 265K"
+  },
+  "techfuel-amd-ryzen-9-9950x3d": {
+    "score": 40.99,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-9950X3D",
+    "model": "Ryzen 9 9950X3D",
+    "catalog_name": "AMD Ryzen 9 9950X3D"
+  },
+  "techfuel-amd-ryzen-9-9950x": {
+    "score": 38.39,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-9950X",
+    "model": "Ryzen 9 9950X",
+    "catalog_name": "AMD Ryzen 9 9950X"
+  },
+  "techfuel-amd-ryzen-9-9900x3d": {
+    "score": 32.76,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-9900X3D",
+    "model": "Ryzen 9 9900X3D",
+    "catalog_name": "AMD Ryzen 9 9900X3D"
+  },
+  "techfuel-amd-ryzen-7-9850x3d": {
+    "score": 24.16,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-9850X3D",
+    "model": "Ryzen 7 9850X3D",
+    "catalog_name": "AMD Ryzen 7 9850X3D"
+  },
+  "techfuel-cpu-intel-core-ultra-9-285k": {
+    "score": 39.3,
+    "url": "https://technical.city/ru/cpu/Core-Ultra-9-285K",
+    "model": "Core Ultra 9 285K",
+    "catalog_name": "Intel Core Ultra 9 285K"
+  },
+  "techfuel-cpu-intel-core-ultra-7-265kf": {
+    "score": 34.15,
+    "url": "https://technical.city/ru/cpu/Core-Ultra-7-265KF",
+    "model": "Core Ultra 7 265KF",
+    "catalog_name": "Intel Core Ultra 7 265KF"
+  },
+  "techfuel-cpu-intel-core-ultra-5-245kf": {
+    "score": 25.14,
+    "url": "https://technical.city/ru/cpu/Core-Ultra-5-245KF",
+    "model": "Core Ultra 5 245KF",
+    "catalog_name": "Intel Core Ultra 5 245KF"
+  },
+  "techfuel-cpu-intel-core-ultra-5-225f": {
+    "score": 18.08,
+    "url": "https://technical.city/ru/cpu/Core-Ultra-5-225F",
+    "model": "Core Ultra 5 225F",
+    "catalog_name": "Intel Core Ultra 5 225F"
+  },
+  "techfuel-cpu-intel-core-ultra-5-225": {
+    "score": 17.77,
+    "url": "https://technical.city/ru/cpu/Core-Ultra-5-225",
+    "model": "Core Ultra 5 225",
+    "catalog_name": "Intel Core Ultra 5 225"
+  },
+  "techfuel-cpu-intel-core-i7-14700kf": {
+    "score": 30.33,
+    "url": "https://technical.city/ru/cpu/Core-i7-14700KF",
+    "model": "Core i7-14700KF",
+    "catalog_name": "Intel Core i7-14700KF"
+  },
+  "techfuel-cpu-intel-core-i9-14900k": {
+    "score": 33.99,
+    "url": "https://technical.city/ru/cpu/Core-i9-14900K",
+    "model": "Core i9-14900K",
+    "catalog_name": "Intel Core i9-14900K"
+  },
+  "techfuel-cpu-intel-core-i9-14900kf": {
+    "score": 33.93,
+    "url": "https://technical.city/ru/cpu/Core-i9-14900KF",
+    "model": "Core i9-14900KF",
+    "catalog_name": "Intel Core i9-14900KF"
+  },
+  "techfuel-amd-ryzen-9-7950x3d": {
+    "score": 36.42,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-7950X3D",
+    "model": "Ryzen 9 7950X3D",
+    "catalog_name": "AMD Ryzen 9 7950X3D"
+  },
+  "techfuel-amd-ryzen-9-7950x": {
+    "score": 36.31,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-7950X",
+    "model": "Ryzen 9 7950X",
+    "catalog_name": "AMD Ryzen 9 7950X"
+  },
+  "techfuel-amd-ryzen-9-7900x": {
+    "score": 29.93,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-7900X",
+    "model": "Ryzen 9 7900X",
+    "catalog_name": "AMD Ryzen 9 7900X"
+  },
+  "techfuel-amd-ryzen-9-7900": {
+    "score": 28.06,
+    "url": "https://technical.city/ru/cpu/Ryzen-9-7900",
+    "model": "Ryzen 9 7900",
+    "catalog_name": "AMD Ryzen 9 7900"
+  },
+  "techfuel-amd-ryzen-7-7700x": {
+    "score": 20.73,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-7700X",
+    "model": "Ryzen 7 7700X",
+    "catalog_name": "AMD Ryzen 7 7700X"
+  },
+  "techfuel-amd-ryzen-5-7600x": {
+    "score": 16.51,
+    "url": "https://technical.city/ru/cpu/Ryzen-5-7600X",
+    "model": "Ryzen 5 7600X",
+    "catalog_name": "AMD Ryzen 5 7600X"
+  },
+  "techfuel-amd-ryzen-7-8700g": {
+    "score": 18.39,
+    "url": "https://technical.city/ru/cpu/Ryzen-7-8700G",
+    "model": "Ryzen 7 8700G",
+    "catalog_name": "AMD Ryzen 7 8700G"
+  },
+  "techfuel-amd-ryzen-5-8600g": {
+    "score": 14.71,
+    "url": "https://technical.city/ru/cpu/Ryzen-5-8600G",
+    "model": "Ryzen 5 8600G",
+    "catalog_name": "AMD Ryzen 5 8600G"
+  },
+  "gpu-4070-super": {
+    "score": 71.25,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-4070-SUPER",
+    "model": "GeForce RTX 4070 SUPER",
+    "catalog_name": "NVIDIA GeForce RTX 4070 SUPER"
+  },
+  "gpu-rx-7800-xt": {
+    "score": 58.24,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7800-XT",
+    "model": "Radeon RX 7800 XT",
+    "catalog_name": "AMD Radeon RX 7800 XT"
+  },
+  "gpu-4060": {
+    "score": 46.33,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-4060",
+    "model": "GeForce RTX 4060",
+    "catalog_name": "NVIDIA GeForce RTX 4060"
+  },
+  "gpu-4070-ti-super": {
+    "score": 75.79,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-4070-Ti-SUPER",
+    "model": "GeForce RTX 4070 Ti SUPER",
+    "catalog_name": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  "gpu-rx-7600": {
+    "score": 39.1,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7600",
+    "model": "Radeon RX 7600",
+    "catalog_name": "AMD Radeon RX 7600"
+  },
+  "gpu-gtx-1650": {
+    "score": 18.7,
+    "url": "https://technical.city/ru/gpu/GeForce-GTX-1650",
+    "model": "GeForce GTX 1650",
+    "catalog_name": "NVIDIA GeForce GTX 1650"
+  },
+  "gpu-rx-6400": {
+    "score": 18.45,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-6400",
+    "model": "Radeon RX 6400",
+    "catalog_name": "AMD Radeon RX 6400"
+  },
+  "gpu-arc-a380": {
+    "score": 15.1,
+    "url": "https://technical.city/ru/gpu/Arc-A380",
+    "model": "Arc A380",
+    "catalog_name": "Intel Arc A380"
+  },
+  "gpu-gtx-1660-super": {
+    "score": 30.11,
+    "url": "https://technical.city/ru/gpu/GeForce-GTX-1660-Super",
+    "model": "GeForce GTX 1660 SUPER",
+    "catalog_name": "NVIDIA GeForce GTX 1660 SUPER"
+  },
+  "techfuel-gpu-rtx-5060-ti-16gb": {
+    "score": 53.87,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5060-Ti-16-GB",
+    "model": "GeForce RTX 5060 Ti 16 GB",
+    "catalog_name": "NVIDIA AIB RTX 5060 Ti 16GB"
+  },
+  "techfuel-gpu-rx-9060-xt-16gb": {
+    "score": 47.94,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-9060-XT-16-GB",
+    "model": "Radeon RX 9060 XT 16 GB",
+    "catalog_name": "AMD AIB RX 9060 XT 16GB"
+  },
+  "techfuel-gpu-rtx-5070": {
+    "score": 68.25,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5070",
+    "model": "GeForce RTX 5070",
+    "catalog_name": "NVIDIA AIB RTX 5070"
+  },
+  "techfuel-gpu-rtx-5070-ti-16gb": {
+    "score": 76.94,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5070-Ti",
+    "model": "GeForce RTX 5070 Ti",
+    "catalog_name": "NVIDIA AIB RTX 5070 Ti 16GB"
+  },
+  "techfuel-gpu-rtx-5080-fe": {
+    "score": 84.83,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5080",
+    "model": "GeForce RTX 5080",
+    "catalog_name": "NVIDIA FE RTX 5080 Founders Edition"
+  },
+  "techfuel-gpu-rog-astral-5080-oc": {
+    "score": 84.83,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5080",
+    "model": "GeForce RTX 5080",
+    "catalog_name": "ASUS ROG Astral RTX 5080 OC"
+  },
+  "techfuel-gpu-nvidia-asus-rog-astral-rtx5090-o32g": {
+    "score": 92.83,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5090",
+    "model": "GeForce RTX 5090",
+    "catalog_name": "ASUS ROG Astral GeForce RTX 5090 32GB GDDR7 OC Edition"
+  },
+  "techfuel-gpu-nvidia-asus-tuf-rtx5080-o16g": {
+    "score": 84.83,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5080",
+    "model": "GeForce RTX 5080",
+    "catalog_name": "ASUS TUF Gaming GeForce RTX 5080 16GB GDDR7 OC Edition"
+  },
+  "techfuel-gpu-nvidia-asus-prime-rtx5070-o12g": {
+    "score": 68.25,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5070",
+    "model": "GeForce RTX 5070",
+    "catalog_name": "ASUS Prime GeForce RTX 5070 12GB GDDR7 OC Edition"
+  },
+  "techfuel-gpu-nvidia-asus-tuf-rtx5060ti-o8g": {
+    "score": 51.54,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5060-Ti-8-GB",
+    "model": "GeForce RTX 5060 Ti 8 GB",
+    "catalog_name": "ASUS TUF Gaming GeForce RTX 5060 Ti 8GB GDDR7 OC Edition"
+  },
+  "techfuel-gpu-nvidia-asus-dual-rtx5060ti-o8g": {
+    "score": 51.54,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5060-Ti-8-GB",
+    "model": "GeForce RTX 5060 Ti 8 GB",
+    "catalog_name": "ASUS Dual GeForce RTX 5060 Ti 8GB GDDR7 OC Edition"
+  },
+  "techfuel-gpu-nvidia-asus-dual-rtx5060-o8g": {
+    "score": 48.94,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5060",
+    "model": "GeForce RTX 5060",
+    "catalog_name": "ASUS Dual GeForce RTX 5060 8GB GDDR7 OC Edition"
+  },
+  "techfuel-gpu-nvidia-asus-dual-rtx5050-8g": {
+    "score": 39.62,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5050",
+    "model": "GeForce RTX 5050",
+    "catalog_name": "ASUS Dual GeForce RTX 5050 8GB GDDR6"
+  },
+  "techfuel-gpu-nvidia-asus-prime-rtx5050-o8g": {
+    "score": 39.62,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-5050",
+    "model": "GeForce RTX 5050",
+    "catalog_name": "ASUS Prime GeForce RTX 5050 8GB GDDR6 OC Edition"
+  },
+  "techfuel-gpu-amd-radeon-rx-9070-xt-16gb": {
+    "score": 64.07,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-9070-XT",
+    "model": "Radeon RX 9070 XT",
+    "catalog_name": "AMD Radeon RX 9070 XT 16GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-9070-16gb": {
+    "score": 60.38,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-9070",
+    "model": "Radeon RX 9070",
+    "catalog_name": "AMD Radeon RX 9070 16GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-9070-gre-12gb": {
+    "score": 54.72,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-9070-GRE",
+    "model": "Radeon RX 9070 GRE",
+    "catalog_name": "AMD Radeon RX 9070 GRE 12GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-9060-xt-8gb": {
+    "score": 46.95,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-9060-XT-8-GB",
+    "model": "Radeon RX 9060 XT 8 GB",
+    "catalog_name": "AMD Radeon RX 9060 XT 8GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-7900-xtx-24gb": {
+    "score": 74.88,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7900-XTX",
+    "model": "Radeon RX 7900 XTX",
+    "catalog_name": "AMD Radeon RX 7900 XTX 24GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-7900-gre-16gb": {
+    "score": 65.32,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7900-GRE",
+    "model": "Radeon RX 7900 GRE",
+    "catalog_name": "AMD Radeon RX 7900 GRE 16GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-7800-xt-16gb": {
+    "score": 58.24,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7800-XT",
+    "model": "Radeon RX 7800 XT",
+    "catalog_name": "AMD Radeon RX 7800 XT 16GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-7700-xt-12gb": {
+    "score": 54.24,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7700-XT",
+    "model": "Radeon RX 7700 XT",
+    "catalog_name": "AMD Radeon RX 7700 XT 12GB"
+  },
+  "techfuel-gpu-amd-radeon-rx-7600-8gb": {
+    "score": 39.1,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-7600",
+    "model": "Radeon RX 7600",
+    "catalog_name": "AMD Radeon RX 7600 8GB"
+  },
+  "techfuel-gpu-intel-arc-b580-12gb": {
+    "score": 38.3,
+    "url": "https://technical.city/ru/gpu/Arc-B580",
+    "model": "Arc B580",
+    "catalog_name": "Intel Arc B580 12GB"
+  },
+  "techfuel-gpu-intel-arc-b570-10gb": {
+    "score": 34.09,
+    "url": "https://technical.city/ru/gpu/Arc-B570",
+    "model": "Arc B570",
+    "catalog_name": "Intel Arc B570 10GB"
+  },
+  "custom-5919b401-c9cd-45e5-a661-e929c4aae548": {
+    "score": 20.89,
+    "url": "https://technical.city/ru/gpu/Radeon-RX-580",
+    "model": "Radeon RX 580",
+    "catalog_name": "RX 580"
+  },
+  "custom-7dfb978d-38e8-475c-8b06-27c00a11b9ee": {
+    "score": 30.01,
+    "url": "https://technical.city/ru/gpu/GeForce-RTX-3050-8-GB",
+    "model": "GeForce RTX 3050 8 GB",
+    "catalog_name": "EVGA GeForce RTX 3050 8 ГБ"
+  }
+}

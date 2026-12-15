@@ -338,7 +338,9 @@ async function setupComparison() {
     const r = new Map(specEntries(right).map(entry => [entry.label, entry.value]));
     const keys = [...new Set([...l.keys(), ...r.keys()])];
     const comparison = window.comparePerformance(left, right);
-    const performance = comparison ? (comparison.unavailable ? '<tr><th>Оценка производительности</th><td colspan="2">Недостаточно сопоставимых данных для расчёта.</td></tr>' : `<tr><th>Разница показателей</th><td colspan="2">${comparison.winner ? `${escapeHtml(comparison.winner === 1 ? left.name : right.name)}: показатель выше на ${comparison.difference} %` : "Показатели равны"}<small>${escapeHtml(comparison.method)}</small></td></tr>`) : "";
+    const sources = [left, right].map(item => item.performance_reference).filter(reference => reference && /^https:\/\/technical\.city\//.test(reference.url || ""));
+    const sourceLinks = sources.length === 2 && comparison?.method.includes("Technical City") ? `<small>Источники: ${sources.map(reference => `<a href="${escapeHtml(reference.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(reference.model)}</a>`).join(" · ")}</small>` : "";
+    const performance = comparison ? (comparison.unavailable ? '<tr><th>Оценка производительности</th><td colspan="2">Для одной из моделей пока нет сопоставимых результатов тестов.</td></tr>' : `<tr><th>Разница показателей</th><td colspan="2">${comparison.winner ? `${escapeHtml(comparison.winner === 1 ? left.name : right.name)}: показатель выше на ${comparison.difference} %` : "Показатели равны"}<small>${escapeHtml(comparison.method)}</small>${sourceLinks}</td></tr>`) : "";
     output.innerHTML = `<table class="saved-table"><thead><tr><th>Характеристика</th><th>${escapeHtml(left.name)}</th><th>${escapeHtml(right.name)}</th></tr></thead><tbody>${keys.map(key => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(l.get(key) ?? "—")}</td><td>${escapeHtml(r.get(key) ?? "—")}</td></tr>`).join("")}${performance}</tbody></table>`;
     if (!dialog.open) dialog.showModal();
   }
