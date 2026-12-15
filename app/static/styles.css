@@ -169,4 +169,7 @@ details.component-card button { margin-top: 16px; }
 .catalog-controls input, .catalog-controls select { width: 100%; min-width: 0; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); color: var(--ink); }
 .case-photo { display: block; width: 100%; max-height: 190px; margin: 12px 0; object-fit: contain; }
 .compare-dialog { width: min(900px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; }
+.compare-slots:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; animation: compare-enter 220ms ease-out; }
+@keyframes compare-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .compare-slots { animation: none !important; } }
 @media (max-width: 700px) { .catalog-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -14,9 +14,10 @@ def test_catalog_contains_mvp_categories() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] >= 150
+    assert payload["count"] >= 1000
     assert payload["count"] == sum(len(category["components"]) for category in payload["categories"])
     assert all(len({c["name"].casefold() for c in category["components"]}) == len(category["components"]) for category in payload["categories"])
+    assert all(sum(c["id"].startswith("training-") for c in category["components"]) == 90 for category in payload["categories"])
     assert [category["id"] for category in payload["categories"]] == [
         "cpu",
         "motherboard",
@@ -257,7 +258,7 @@ def test_component_page_is_available_for_direct_navigation() -> None:
     response = client.get("/components/cpu-i5-14600k")
 
     assert response.status_code == 200
-    assert "comparison-admin-1" in response.text
+    assert "independent-comparison-1" in response.text
 
 
 def test_user_can_save_and_delete_own_build(tmp_path, monkeypatch) -> None:

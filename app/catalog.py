@@ -919,6 +919,17 @@ def initialize_database() -> None:
                     connection.execute("INSERT OR IGNORE INTO components VALUES (?, ?, ?)",
                                        (variant.id, variant.category, variant.model_dump_json()))
             connection.execute("INSERT INTO catalog_metadata VALUES ('demo_variants_2026', '1')")
+        if connection.execute("SELECT 1 FROM catalog_metadata WHERE key = 'training_models_2026'").fetchone() is None:
+            for category in CATEGORY_LABELS:
+                rows = connection.execute("SELECT data FROM components WHERE category = ? AND id NOT LIKE 'demo-%' ORDER BY rowid", (category,)).fetchall()
+                sources = [Component.model_validate_json(row[0]) for row in rows]
+                if not sources:
+                    continue
+                for index in range(90):
+                    source = sources[index % len(sources)]
+                    item = source.model_copy(update={"id": f"training-{category}-{index + 1:03}", "name": f"Учебная модель {category.upper()}-{index + 1:03}", "image": None})
+                    connection.execute("INSERT OR IGNORE INTO components VALUES (?, ?, ?)", (item.id, item.category, item.model_dump_json()))
+            connection.execute("INSERT INTO catalog_metadata VALUES ('training_models_2026', '1')")
 
 
 def get_component(component_id: str) -> Component | None:

@@ -13,6 +13,7 @@ const componentPageId = location.pathname.startsWith("/components/")
   : null;
 const processorPage = location.pathname === "/processors";
 const categoryPageId = location.pathname.startsWith("/categories/") ? decodeURIComponent(location.pathname.slice(12)) : (processorPage ? "cpu" : null);
+const comparisonSlot = new URLSearchParams(location.search).get("compare");
 const builderPage = !componentPageId && !categoryPageId;
 
 function formatPrice(value) {
@@ -292,25 +293,28 @@ async function setupComparison() {
   const categorySelect = document.querySelector("#compare-category");
   const first = document.querySelector("#compare-first");
   const second = document.querySelector("#compare-second");
+  const slots = document.querySelector("#compare-slots");
+  const submit = document.querySelector("#compare-submit");
   const output = document.querySelector("#compare-result");
   const status = document.querySelector("#compare-status");
   const dialog = document.querySelector("#compare-dialog");
-  categorySelect.innerHTML = state.catalog.map(category => `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
-  let candidates = [];
-  async function loadOptions() {
-    status.textContent = "Загрузка совместимых компонентов…";
-    try {
-      const category = await window.filterCompatibleComponents(categorySelect.value, state.selected);
-      candidates = category.components;
-      const options = '<option value="">Выберите компонент</option>' + candidates.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} — ${formatPrice(item.price)}</option>`).join("");
-      first.innerHTML = options;
-      second.innerHTML = options;
-      status.textContent = "";
-    } catch { status.textContent = "Не удалось загрузить компоненты."; }
+  categorySelect.innerHTML = '<option value="">Выберите категорию</option>' + state.catalog.map(category => `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
+  let draft = {};
+  try { draft = JSON.parse(sessionStorage.getItem("pc-comparison") || "{}"); } catch { draft = {}; }
+  function refresh() {
+    const category = state.catalog.find(item => item.id === categorySelect.value);
+    const left = category?.components.find(item => item.id === draft.first);
+    const right = category?.components.find(item => item.id === draft.second);
+    slots.hidden = !category;
+    first.textContent = left ? `Компонент 1: ${left.name}` : "Компонент 1";
+    second.textContent = right ? `Компонент 2: ${right.name}` : "Компонент 2";
+    submit.hidden = !left || !right;
+    status.textContent = "";
   }
   function showComparison() {
-    const left = candidates.find(item => item.id === first.value);
-    const right = candidates.find(item => item.id === second.value);
+    const candidates = state.catalog.find(category => category.id === categorySelect.value)?.components || [];
+    const left = candidates.find(item => item.id === draft.first);
+    const right = candidates.find(item => item.id === draft.second);
     if (!left || !right) { output.textContent = ""; return; }
     const l = new Map(specEntries(left).map(entry => [entry.label, entry.value]));
     const r = new Map(specEntries(right).map(entry => [entry.label, entry.value]));
@@ -318,11 +322,12 @@ async function setupComparison() {
     output.innerHTML = `<table class="saved-table"><thead><tr><th>Характеристика</th><th>${escapeHtml(left.name)}</th><th>${escapeHtml(right.name)}</th></tr></thead><tbody>${keys.map(key => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(l.get(key) ?? "—")}</td><td>${escapeHtml(r.get(key) ?? "—")}</td></tr>`).join("")}</tbody></table>`;
     if (!dialog.open) dialog.showModal();
   }
-  categorySelect.addEventListener("change", loadOptions);
-  first.addEventListener("change", showComparison);
-  second.addEventListener("change", showComparison);
-  document.addEventListener("click", event => { if (event.target.closest("[data-remove-category], #reset-button")) setTimeout(loadOptions, 0); });
-  await loadOptions();
+  categorySelect.addEventListener("change", () => { draft = {category: categorySelect.value}; sessionStorage.setItem("pc-comparison", JSON.stringify(draft)); refresh(); });
+  first.addEventListener("click", () => { window.location.href = `/categories/${encodeURIComponent(categorySelect.value)}?compare=first`; });
+  second.addEventListener("click", () => { window.location.href = `/categories/${encodeURIComponent(categorySelect.value)}?compare=second`; });
+  submit.addEventListener("click", showComparison);
+  if (state.catalog.some(category => category.id === draft.category)) categorySelect.value = draft.category;
+  refresh();
 }
 
 function renderResult(result) {
@@ -440,10 +445,10 @@ async function loadCatalog() {
     const category = data.categories.find(item => item.id === categoryPageId);
     if (!category) throw new Error("Category not found");
     restoreSelectionDraft();
-    const filtered = await window.filterCompatibleComponents(category.id, state.selected);
+    const filtered = ["first", "second"].includes(comparisonSlot) ? category : await window.filterCompatibleComponents(category.id, state.selected);
     const selected = data.categories.flatMap(item => item.components).filter(item => item.category !== category.id && state.selected[item.category] === item.id);
     const names = {cpu: "процессор", motherboard: "материнская плата", memory: "память", gpu: "видеокарта", psu: "блок питания", cooler: "охлаждение", storage: "SSD", hdd: "HDD", case: "корпус"};
-    renderCategoryPage(filtered, category.components.length, selected.map(item => `${names[item.category]}: ${item.name}${item.socket ? ` (${item.socket})` : ""}`));
+    renderCategoryPage(filtered, category.components.length, comparisonSlot ? [] : selected.map(item => `${names[item.category]}: ${item.name}${item.socket ? ` (${item.socket})` : ""}`));
     return;
   }
   if (componentPageId) {
@@ -519,25 +524,50 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   renderAuth();
 });
 
+const adminFields = {
+  cpu: [["socket", "Сокет", "text"], ["memory_type", "Тип памяти", "text"], ["cores", "Ядра", "number"], ["specifications.threads", "Потоки", "number"], ["specifications.boost_ghz", "Частота, ГГц", "number"], ["tdp", "TDP, Вт", "number"]],
+  motherboard: [["socket", "Сокет", "text"], ["memory_type", "Тип памяти", "text"], ["form_factor", "Форм-фактор", "text"], ["specifications.chipset", "Чипсет", "text"], ["m2_slots", "Слоты M.2", "number"]],
+  memory: [["memory_type", "Тип памяти", "text"], ["specifications.capacity_gb", "Объём, ГБ", "number"], ["specifications.speed_mtps", "Частота, МТ/с", "number"]], gpu: [["tdp", "Потребление, Вт", "number"], ["length_mm", "Длина, мм", "number"], ["specifications.vram_gb", "Видеопамять, ГБ", "number"]],
+  psu: [["wattage", "Мощность, Вт", "number"], ["specifications.efficiency", "Сертификат", "text"], ["specifications.modular", "Модульность", "text"]], cooler: [["supported_sockets", "Сокеты через запятую", "text"], ["tdp", "Мощность охлаждения, Вт", "number"], ["height_mm", "Высота, мм", "number"]],
+  storage: [["storage_kind", "Тип: M.2 или 2.5", "text"], ["specifications.capacity_gb", "Объём, ГБ", "number"], ["specifications.interface", "Интерфейс", "text"]], hdd: [["form_factor", "Форм-фактор", "text"], ["specifications.capacity_gb", "Объём, ГБ", "number"], ["specifications.interface", "Интерфейс", "text"]],
+  case: [["supported_form_factors", "Форм-факторы через запятую", "text"], ["max_gpu_length_mm", "Длина видеокарты, мм", "number"], ["max_cooler_height_mm", "Высота кулера, мм", "number"], ["drive_bays_35", "Отсеки 3.5", "number"], ["drive_bays_25", "Отсеки 2.5", "number"], ["m2_slots", "Слоты M.2", "number"]],
+};
+function renderAdminFields(item = {}) {
+  const category = document.querySelector("#admin-category").value;
+  document.querySelector("#admin-fields").innerHTML = (adminFields[category] || []).map(([key, label, type]) => { const value = filterValue(item, key); return `<label>${escapeHtml(label)}<input data-admin-field="${key}" type="${type}" ${type === "number" ? 'min="0" step="any"' : ""} value="${escapeHtml(Array.isArray(value) ? value.join(", ") : value ?? "")}"></label>`; }).join("");
+}
 document.querySelector("#admin-button").addEventListener("click", async () => {
   const response = await fetch("/api/catalog");
   const data = await response.json();
   state.adminItems = data.categories.flatMap(category => category.components);
   document.querySelector("#admin-component").innerHTML = '<option value="">Новый компонент</option>' + state.adminItems.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
-  document.querySelector("#admin-json").value = JSON.stringify({id: "", name: "", category: "cpu", price: 0}, null, 2);
+  document.querySelector("#admin-category").innerHTML = data.categories.map(category => `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
+  document.querySelector("#admin-name").value = "";
+  document.querySelector("#admin-price").value = "";
+  renderAdminFields();
   document.querySelector("#admin-dialog").showModal();
 });
 document.querySelector("#admin-component").addEventListener("change", event => {
   const item = state.adminItems.find(component => component.id === event.target.value);
-  document.querySelector("#admin-json").value = JSON.stringify(item || {id: "", name: "", category: "cpu", price: 0}, null, 2);
+  document.querySelector("#admin-category").value = item?.category || "cpu";
+  document.querySelector("#admin-name").value = item?.name || "";
+  document.querySelector("#admin-price").value = item?.price ?? "";
+  renderAdminFields(item);
 });
+document.querySelector("#admin-category").addEventListener("change", () => renderAdminFields());
 document.querySelector("#admin-save").addEventListener("click", async () => {
   const feedback = document.querySelector("#admin-feedback");
   try {
-    const item = JSON.parse(document.querySelector("#admin-json").value);
-    if (!item.id) throw new Error("Укажите ID компонента.");
+    const existing = state.adminItems.find(component => component.id === document.querySelector("#admin-component").value);
+    const name = document.querySelector("#admin-name").value.trim();
+    const price = document.querySelector("#admin-price").value;
+    const category = document.querySelector("#admin-category").value;
+    if (!name || price === "" || Number(price) < 0) throw new Error("Укажите название и цену.");
+    const item = {...(existing || {}), id: existing?.id || `custom-${crypto.randomUUID()}`, name, price: Number(price), category};
+    item.specifications = {...(item.specifications || {})};
+    document.querySelectorAll("[data-admin-field]").forEach(input => { const key = input.dataset.adminField; const value = input.value.trim(); const parsed = key.startsWith("supported_") ? value.split(",").map(part => part.trim()).filter(Boolean) : value === "" ? null : input.type === "number" ? Number(value) : value; if (key.startsWith("specifications.")) item.specifications[key.slice(15)] = parsed; else item[key] = parsed; });
     const response = await fetch(`/api/admin/components/${encodeURIComponent(item.id)}`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(item)});
-    if (!response.ok) throw new Error("Не удалось сохранить. Проверьте данные.");
+    if (!response.ok) { const error = await response.json(); throw new Error(typeof error.detail === "string" ? error.detail : "Не удалось сохранить. Проверьте данные."); }
     window.location.reload();
   } catch (error) { feedback.textContent = error.message; }
 });
@@ -602,6 +632,15 @@ if (builderPage) restoreSelectionDraft();
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-select-component]");
   if (!button) return;
+  if (["first", "second"].includes(comparisonSlot)) {
+    let draft = {};
+    try { draft = JSON.parse(sessionStorage.getItem("pc-comparison") || "{}"); } catch { draft = {}; }
+    if (draft.category !== button.dataset.categoryId) draft = {category: button.dataset.categoryId};
+    draft[comparisonSlot] = button.dataset.selectComponent;
+    sessionStorage.setItem("pc-comparison", JSON.stringify(draft));
+    window.location.href = "/#compare-panel";
+    return;
+  }
   restoreSelectionDraft();
   state.selected[button.dataset.categoryId] = button.dataset.selectComponent;
   saveSelectionDraft();

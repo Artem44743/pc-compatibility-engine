@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Конфигуратор ПК</title>
-    <link rel="stylesheet" href="/static/styles.css?v=comparison-admin-1" />
+    <link rel="stylesheet" href="/static/styles.css?v=independent-comparison-1" />
   </head>
   <body>
     <header class="topbar">
@@ -108,11 +108,8 @@
 
       <section class="panel saved-panel" id="compare-panel" aria-labelledby="compare-title">
         <h2 id="compare-title">Сравнение компонентов</h2>
-        <div class="catalog-controls">
-          <label>Категория<select id="compare-category"></select></label>
-          <label>Первый компонент<select id="compare-first"></select></label>
-          <label>Второй компонент<select id="compare-second"></select></label>
-        </div>
+        <div class="catalog-controls"><label>Категория<select id="compare-category"></select></label></div>
+        <div id="compare-slots" class="compare-slots" hidden><button id="compare-first" class="primary-button" type="button">Компонент 1</button><button id="compare-second" class="primary-button" type="button">Компонент 2</button><button id="compare-submit" class="primary-button" type="button" hidden>Сравнить</button></div>
         <p id="compare-status" class="muted" aria-live="polite"></p>
       </section>
     </main>
@@ -138,15 +135,18 @@
     </dialog>
     <dialog id="admin-dialog" class="auth-dialog">
       <div class="dialog-heading"><h2>Управление каталогом</h2><button class="dialog-close" type="button" onclick="this.closest('dialog').close()">×</button></div>
-      <p class="muted">Выберите компонент для редактирования или введите новый ID. Характеристики задаются в формате JSON.</p>
+      <p class="muted">Создайте компонент вручную или выберите существующий для редактирования. Неизвестные характеристики можно оставить пустыми.</p>
       <label class="dialog-field">Компонент<select id="admin-component"><option value="">Новый компонент</option></select></label>
-      <label class="dialog-field">Данные компонента<textarea id="admin-json" rows="12" style="width:100%"></textarea></label>
+      <label class="dialog-field">Категория<select id="admin-category"></select></label>
+      <label class="dialog-field">Название<input id="admin-name" maxlength="160" required></label>
+      <label class="dialog-field">Цена, ₽<input id="admin-price" type="number" min="0" step="1" required></label>
+      <div id="admin-fields" class="catalog-controls"></div>
       <p id="admin-feedback" class="saved-feedback" aria-live="polite"></p>
       <button id="admin-save" class="primary-button" type="button">Сохранить</button>
       <button id="admin-delete" class="table-action" type="button">Удалить</button>
     </dialog>
     <dialog id="compare-dialog" class="auth-dialog compare-dialog"><div class="dialog-heading"><h2>Сравнение компонентов</h2><button class="dialog-close" type="button" onclick="this.closest('dialog').close()" aria-label="Закрыть">×</button></div><div id="compare-result" class="saved-table-wrap"></div></dialog>
     <script src="/static/utils/compatibility.js?v=1" defer></script>
-    <script src="/static/app.js?v=comparison-admin-1" defer></script>
+    <script src="/static/app.js?v=independent-comparison-1" defer></script>
   </body>
 </html>
