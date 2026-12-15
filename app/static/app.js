@@ -83,7 +83,7 @@ function saveSelectionDraft() {
 function restoreSelectionDraft() {
   try {
     const draft = JSON.parse(localStorage.getItem("pc-selection-draft") || "{}");
-    if (draft && typeof draft === "object") state.selected = Object.fromEntries(Object.entries(draft).filter(([, id]) => typeof id === "string" && !id.startsWith("training-") && !id.startsWith("demo-")));
+    if (draft && typeof draft === "object") state.selected = Object.fromEntries(Object.entries(draft).filter(([, id]) => typeof id === "string" && !id.startsWith("training-") && !id.startsWith("demo-") && !id.startsWith("pcparts-")));
   } catch {
     state.selected = {};
   }
