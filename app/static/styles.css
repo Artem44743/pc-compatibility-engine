@@ -169,6 +169,17 @@ details.component-card button { margin-top: 16px; }
 .catalog-controls input, .catalog-controls select { width: 100%; min-width: 0; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); color: var(--ink); }
 .case-photo { display: block; width: 100%; max-height: 190px; margin: 12px 0; object-fit: contain; }
 .compare-dialog { width: min(900px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; }
+@media (max-width: 560px) {
+  .component-card-heading { min-width: 0; gap: 8px; }
+  .component-card-heading > :first-child { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+  .component-card-heading > :last-child { flex: 0 0 auto; white-space: nowrap; }
+  #saved-table-wrap { overflow-x: visible; }
+  #saved-table-wrap .saved-table, #saved-table-wrap tbody, #saved-table-wrap tr, #saved-table-wrap td { display: block; width: 100%; }
+  #saved-table-wrap thead { display: none; }
+  #saved-table-wrap .saved-table td, #saved-table-wrap .saved-table td:first-child { min-width: 0; padding: 7px 0; overflow-wrap: anywhere; }
+  #saved-table-wrap tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  #saved-table-wrap .saved-component span { min-width: 0; overflow-wrap: anywhere; }
+}
 .compare-slots:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; animation: compare-enter 220ms ease-out; }
 @keyframes compare-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .compare-slots { animation: none !important; } }

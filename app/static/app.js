@@ -29,6 +29,12 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function caseImage(component) {
+  const image = component.image || "";
+  const safe = /^https?:\/\//i.test(image) ? image : "/static/case-photo.png";
+  return `<img class="case-photo" src="${escapeHtml(safe)}" alt="Иллюстрация корпуса ПК">`;
+}
+
 function cleanDisplayName(name) {
   return String(name).replace(/^Демо[- ]вариант\s+\d+\s*\((.*)\)$/i, "$1").replace(/\s*\([^)]*\)/g, "").trim();
 }
@@ -180,7 +186,7 @@ function renderComponentPage(data) {
     </section>
     <section class="component-page-layout">
       <article class="panel component-detail-card">
-        ${selected.category === "case" ? '<img class="case-photo" src="/static/case-photo.png" alt="Иллюстрация корпуса ПК">' : ""}
+        ${selected.category === "case" ? caseImage(selected) : ""}
         <div class="component-detail-top"><span class="component-category">${escapeHtml(data.category_name)}</span><strong>${formatPrice(selected.price)}</strong></div>
         <h2>${escapeHtml(selected.name)}</h2>
         ${renderSpecList(selected)}
@@ -193,7 +199,7 @@ function renderComponentPage(data) {
   setupCatalogControls(data.components, components => {
     document.querySelector("#filtered-cards").innerHTML = components.map((component) => `
           <a class="component-card${component.id === selected.id ? " active" : ""}" href="/components/${encodeURIComponent(component.id)}">
-            ${component.category === "case" ? '<img class="case-photo" src="/static/case-photo.png" alt="">' : ""}
+            ${component.category === "case" ? caseImage(component) : ""}
             <div class="component-card-heading"><h3>${escapeHtml(component.name)}</h3><strong>${formatPrice(component.price)}</strong></div>
             ${renderSpecList(component, true)}
           </a>`).join("");
@@ -232,7 +238,7 @@ function renderCategoryPage(category, total = category.components.length, filter
   setupCatalogControls(category.components, components => {
     document.querySelector("#filtered-cards").innerHTML = components.map(component => `
       <details class="component-card" data-accordion-id="${escapeHtml(component.id)}"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
-      ${component.category === "case" ? '<img class="case-photo" src="/static/case-photo.png" alt="Иллюстрация корпуса ПК">' : ""}${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("");
+      ${component.category === "case" ? caseImage(component) : ""}${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("");
   });
 }
 
@@ -526,11 +532,11 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
 
 const adminFields = {
   cpu: [["socket", "Сокет", "text"], ["memory_type", "Тип памяти", "text"], ["cores", "Ядра", "number"], ["specifications.threads", "Потоки", "number"], ["specifications.boost_ghz", "Частота, ГГц", "number"], ["tdp", "TDP, Вт", "number"]],
-  motherboard: [["socket", "Сокет", "text"], ["memory_type", "Тип памяти", "text"], ["form_factor", "Форм-фактор", "text"], ["specifications.chipset", "Чипсет", "text"], ["m2_slots", "Слоты M.2", "number"]],
+  motherboard: [["socket", "Сокет", "text"], ["memory_type", "Тип памяти", "text"], ["form_factor", "Форм-фактор", "text"], ["specifications.chipset", "Чипсет", "text"], ["specifications.ram_slots", "Слоты ОЗУ", "number"], ["m2_slots", "Слоты M.2", "number"]],
   memory: [["memory_type", "Тип памяти", "text"], ["specifications.capacity_gb", "Объём, ГБ", "number"], ["specifications.speed_mtps", "Частота, МТ/с", "number"]], gpu: [["tdp", "Потребление, Вт", "number"], ["length_mm", "Длина, мм", "number"], ["specifications.vram_gb", "Видеопамять, ГБ", "number"]],
   psu: [["wattage", "Мощность, Вт", "number"], ["specifications.efficiency", "Сертификат", "text"], ["specifications.modular", "Модульность", "text"]], cooler: [["supported_sockets", "Сокеты через запятую", "text"], ["tdp", "Мощность охлаждения, Вт", "number"], ["height_mm", "Высота, мм", "number"]],
   storage: [["storage_kind", "Тип: M.2 или 2.5", "text"], ["specifications.capacity_gb", "Объём, ГБ", "number"], ["specifications.interface", "Интерфейс", "text"]], hdd: [["form_factor", "Форм-фактор", "text"], ["specifications.capacity_gb", "Объём, ГБ", "number"], ["specifications.interface", "Интерфейс", "text"]],
-  case: [["supported_form_factors", "Форм-факторы через запятую", "text"], ["max_gpu_length_mm", "Длина видеокарты, мм", "number"], ["max_cooler_height_mm", "Высота кулера, мм", "number"], ["drive_bays_35", "Отсеки 3.5", "number"], ["drive_bays_25", "Отсеки 2.5", "number"], ["m2_slots", "Слоты M.2", "number"]],
+  case: [["image", "Ссылка на изображение (https://)", "url"], ["supported_form_factors", "Форм-факторы через запятую", "text"], ["max_gpu_length_mm", "Длина видеокарты, мм", "number"], ["max_cooler_height_mm", "Высота кулера, мм", "number"], ["drive_bays_35", "Отсеки 3.5", "number"], ["drive_bays_25", "Отсеки 2.5", "number"], ["m2_slots", "Слоты M.2", "number"]],
 };
 function renderAdminFields(item = {}) {
   const category = document.querySelector("#admin-category").value;
@@ -554,7 +560,7 @@ document.querySelector("#admin-component").addEventListener("change", event => {
   document.querySelector("#admin-price").value = item?.price ?? "";
   renderAdminFields(item);
 });
-document.querySelector("#admin-category").addEventListener("change", () => renderAdminFields());
+document.querySelector("#admin-category").addEventListener("change", () => { const item = state.adminItems.find(component => component.id === document.querySelector("#admin-component").value); renderAdminFields(item?.category === document.querySelector("#admin-category").value ? item : {}); });
 document.querySelector("#admin-save").addEventListener("click", async () => {
   const feedback = document.querySelector("#admin-feedback");
   try {
