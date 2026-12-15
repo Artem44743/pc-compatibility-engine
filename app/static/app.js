@@ -229,13 +229,14 @@ function renderProcessorPage(data) {
     </section>`;
 }
 
-function renderCategoryPage(category, total = category.components.length, filters = []) {
+function renderCategoryPage(category, total = category.components.length, filters = [], current = null) {
   document.querySelector("#app-main").innerHTML = `
     <section class="processor-page-heading"><a class="back-link" href="/">← Вернуться к сборке</a><h1>${escapeHtml(category.name)}</h1></section>
     <section class="panel processor-panel"><div class="panel-heading"><h2>Все модели</h2><span class="list-count">${category.components.length}</span></div>
     <p class="muted">Показано ${category.components.length} из ${total}. ${filters.length ? `Учитывается: ${escapeHtml(filters.join(", "))}.` : "Ограничений по выбранным компонентам нет."}</p>
+    ${current ? `<article class="component-card active selected-component" aria-label="Выбранный компонент"><div class="component-card-heading"><strong>${escapeHtml(current.name)}</strong><strong>${formatPrice(current.price)}</strong></div><span class="selected-component-badge">Выбрано</span>${!category.components.some(item => item.id === current.id) ? '<p class="muted">Текущий компонент не проходит фильтр совместимости.</p>' : ""}${current.category === "case" ? caseImage(current) : ""}${renderSpecList(current)}</article>` : ""}
     ${catalogControls(category.id)}<div class="component-cards" id="filtered-cards"></div></section>`;
-  setupCatalogControls(category.components, components => {
+  setupCatalogControls(category.components.filter(item => item.id !== current?.id), components => {
     document.querySelector("#filtered-cards").innerHTML = components.map(component => `
       <details class="component-card" data-accordion-id="${escapeHtml(component.id)}"><summary class="component-card-heading"><strong>${escapeHtml(component.name)}</strong><strong>${component.price == null ? "—" : formatPrice(component.price)}</strong></summary>
       ${component.category === "case" ? caseImage(component) : ""}${renderSpecList(component)}<button class="primary-button" type="button" data-select-component="${escapeHtml(component.id)}" data-category-id="${escapeHtml(category.id)}">Выбрать</button></details>`).join("");
@@ -461,7 +462,10 @@ async function loadCatalog() {
     const filtered = ["first", "second"].includes(comparisonSlot) ? category : await window.filterCompatibleComponents(category.id, state.selected);
     const selected = data.categories.flatMap(item => item.components).filter(item => item.category !== category.id && state.selected[item.category] === item.id);
     const names = {cpu: "процессор", motherboard: "материнская плата", memory: "память", gpu: "видеокарта", psu: "блок питания", cooler: "охлаждение", storage: "SSD", hdd: "HDD", case: "корпус"};
-    renderCategoryPage(filtered, category.components.length, comparisonSlot ? [] : selected.map(item => `${names[item.category]}: ${item.name}${item.socket ? ` (${item.socket})` : ""}`));
+    const slot = Number(new URLSearchParams(location.search).get("slot"));
+    const selectionKey = category.id === "memory" && Number.isInteger(slot) && slot > 0 && slot < 16 ? `memory_${slot}` : category.id;
+    const current = ["first", "second"].includes(comparisonSlot) ? null : category.components.find(item => item.id === state.selected[selectionKey]);
+    renderCategoryPage(filtered, category.components.length, comparisonSlot ? [] : selected.map(item => `${names[item.category]}: ${item.name}${item.socket ? ` (${item.socket})` : ""}`), current);
     return;
   }
   if (componentPageId) {
