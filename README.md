@@ -33,6 +33,8 @@
 
 ## Локальный запуск
 
+Альтернативный запуск с React/Vite и Nginx без Docker описан в [документации](docs/react-nginx.md). React пока используется как переходная оболочка существующего интерфейса.
+
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
